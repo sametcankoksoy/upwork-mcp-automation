@@ -993,12 +993,12 @@ function inferClientDeliverable(job) {
 
 function buildRyanCoverLetter(job, shareUrl) {
   return [
-    `Hey there, made you a quick Loom showing exactly how I'd handle this:`,
-    `${shareUrl}`,
+    `☺️ Recorded a quick 35s Loom specifically for your project showing how I would handle this:`,
+    `👉 ${shareUrl}`,
     ``,
-    `I've done this exact style of project before. I recently built a very similar system, so I can help you get this built and running smoothly.`,
+    `I've done this exact style of project before. I've built similar automations, so I can help you get this built and running smoothly.`,
     ``,
-    `P.S. I've never had a bad review and only five stars on Upwork, so you're in safe hands.`,
+    `P.S. I've never had a bad review and only five stars on Upwork. So you're in safe hands.`,
     ``,
     `Speak soon,`,
     `Sametcan`
