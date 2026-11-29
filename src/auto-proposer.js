@@ -295,7 +295,15 @@ function isClientHireRateEligible(job) {
   const hireRate = Number(job?.client_hire_rate || 0);
   const hires = Number(job?.client_total_hires || 0);
 
-  // Strictly reject low hire rate ghost clients (e.g. 44 jobs, 12% hire rate)
+  // 1. First-time clients (posted <= 1) are eligible conversion opportunities!
+  if (posted <= 1) {
+    return isClientGeoAndHistoryEligible(job);
+  }
+
+  // 2. Strictly reject ghost posters with multiple jobs and low/zero hires:
+  // - 2+ jobs posted and 0 hires -> REJECT
+  // - 3+ jobs posted and hire rate < 50% -> REJECT
+  // - 10+ jobs posted and hire rate < 60% -> REJECT
   if (posted >= 2 && hires === 0) return false;
   if (posted >= 3 && hireRate < 50) return false;
   if (posted >= 10 && hireRate < 60) return false;

@@ -319,21 +319,31 @@ function isClientGeoAndHistoryEligible(job) {
   // Strictly require Western countries only
   if (!isWesternClientCountry(country)) return false;
 
-  const verified = Boolean(job?.client_payment_verified);
-  if (!verified) return false;
-
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const spent = Number(job?.client_total_spent || 0);
   const hires = Number(job?.client_total_hires || 0);
+  const verified = Boolean(job?.client_payment_verified);
 
-  // STRICT HIRE RATE FILTER:
-  // Reject chronic ghost posters with low hire rates (e.g. 44 jobs posted, 12% hire rate)
+  // 1. BRAND NEW FIRST-TIME CLIENTS (posted <= 1):
+  // User mandate: Brand new clients posting their first job are prime conversion opportunities!
+  if (posted <= 1) {
+    return true;
+  }
+
+  // 2. ESTABLISHED CLIENTS (posted >= 2):
+  // Established clients MUST have payment verified
+  if (!verified) return false;
+
+  // STRICT REJECTION FOR GHOST POSTERS:
+  // - 2+ jobs posted and 0 hires -> REJECT
+  // - 3+ jobs posted and hire rate < 50% -> REJECT
+  // - 10+ jobs posted and hire rate < 60% -> REJECT
   if (posted >= 2 && hires === 0) return false;
   if (posted >= 3 && hireRate < 50) return false;
   if (posted >= 10 && hireRate < 60) return false;
 
-  return spent > 0 || hires >= 1 || posted <= 1;
+  return spent > 0 || hires >= 1;
 }
 
 const LEAD_ENRICHMENT_RE = /\b(lead enrichment|enrich lead|enrich leads|enrich records|record enrichment|b2b leads?|lead list|email list|contact list|cold email|apollo\.io|clay\.com|clayagent|linkedin leads?|yellow pages|skip[- ]trace|skip[- ]tracing|people search|truepeoplesearch|extract contact information|email (?:address )?extraction|extract emails?|extract email addresses?|email scraper|scraping emails?)\b/i;
