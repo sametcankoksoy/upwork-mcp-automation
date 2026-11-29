@@ -279,6 +279,15 @@ function isConsultingOrNonBuildJob(job) {
 }
 
 function isClientHireRateEligible(job) {
+  const posted = Number(job?.client_total_posted || 0);
+  const hireRate = Number(job?.client_hire_rate || 0);
+  const hires = Number(job?.client_total_hires || 0);
+
+  // Strictly reject low hire rate ghost clients (e.g. 44 jobs, 12% hire rate)
+  if (posted >= 2 && hires === 0) return false;
+  if (posted >= 3 && hireRate < 50) return false;
+  if (posted >= 10 && hireRate < 60) return false;
+
   return isClientGeoAndHistoryEligible(job);
 }
 

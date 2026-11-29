@@ -319,16 +319,24 @@ function isClientGeoAndHistoryEligible(job) {
   // Strictly require Western countries only
   if (!isWesternClientCountry(country)) return false;
 
-  // User mandate: ignore posted count; strictly require payment_verified + actual spending/hiring history
   const verified = Boolean(job?.client_payment_verified);
   if (!verified) return false;
 
+  const posted = Number(job?.client_total_posted || 0);
+  const hireRate = Number(job?.client_hire_rate || 0);
   const spent = Number(job?.client_total_spent || 0);
   const hires = Number(job?.client_total_hires || 0);
-  return spent > 0 || hires >= 1;
+
+  // STRICT HIRE RATE FILTER:
+  // Reject chronic ghost posters with low hire rates (e.g. 44 jobs posted, 12% hire rate)
+  if (posted >= 2 && hires === 0) return false;
+  if (posted >= 3 && hireRate < 50) return false;
+  if (posted >= 10 && hireRate < 60) return false;
+
+  return spent > 0 || hires >= 1 || posted <= 1;
 }
 
-const LEAD_ENRICHMENT_RE = /\b(lead enrichment|enrich lead|enrich leads|b2b leads?|lead list|email list|contact list|cold email|apollo\.io|clay\.com|clayagent|linkedin leads?|yellow pages|skip tracing|extract contact information|email (?:address )?extraction|extract emails?|extract email addresses?|email scraper|scraping emails?)\b/i;
+const LEAD_ENRICHMENT_RE = /\b(lead enrichment|enrich lead|enrich leads|enrich records|record enrichment|b2b leads?|lead list|email list|contact list|cold email|apollo\.io|clay\.com|clayagent|linkedin leads?|yellow pages|skip[- ]trace|skip[- ]tracing|people search|truepeoplesearch|extract contact information|email (?:address )?extraction|extract emails?|extract email addresses?|email scraper|scraping emails?)\b/i;
 
 const STRICT_CORE_NICHE_RE = /\b(automate|automation|automated|workflow|workflows|n8n|make\.com|zapier|ai agents?|multi[- ]agent|agentic|\bmcp\b|chatbots?|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|voice bot|phone bot|ai bot|custom bot|conversational ai|ai chat|rag agent|rag pipeline|rag|embeddings?|vector (?:search|db|database)|voice agent|voice ai|ai voice|vapi|retell|bland ai|twilio|elevenlabs|pipecat|livekit|phone agent|ai caller|ai receptionist|call automation|scrape|scraper|scrapers|scraping|web scraping|data scraping|data extraction|extract data|extracting|crawl|crawler|crawlers|crawling|playwright|selenium|puppeteer|cheerio|beautifulsoup|scrapy|browser automation|cloudflare bypass|anti-bot|python script|automation script|custom script|script developer|bot developer|bot development|python bot|python automation|api integration|webhook)\b/i;
 
