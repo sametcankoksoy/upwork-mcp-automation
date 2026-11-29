@@ -6,3 +6,11 @@ data/*.sqlite*
 *.sqlite-shm
 *.sqlite-wal
 downloaded_files/
+cloudflared.exe
+logs/
+scripts/__pycache__/
+public/videos/*
+!public/videos/2119487430141316904.mp4
+!public/videos/2122421990107900101.mp4
+public/thumbnails/*
+!public/thumbnails/2122421990107900101.jpg
