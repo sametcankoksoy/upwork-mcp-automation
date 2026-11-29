@@ -133,13 +133,15 @@ function isTamSametlikJob(job) {
     if (job.budget > 0 && job.budget < 200) return false;
   }
 
-  // STRICT USER MANDATE: Only Playwright & Web Scraping jobs!
-  // Must explicitly involve Playwright, Web Scraping, Dynamic Data Extraction, or Browser Automation
-  const isPlaywrightOrScraping = /\b(playwright)\b/i.test(text)
-    || (/\b(scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|browser automation|anti[- ]bot|cloudflare bypass|data extraction)\b/i.test(text)
-        && /\b(playwright|python|selenium|puppeteer|beautifulsoup|scrapy|automation|bot)\b/i.test(text));
+  // STRICT USER MANDATE: Browser Automation & Web Scraping jobs!
+  // Covers: Browser Automation, Playwright, Puppeteer, Selenium, SeleniumBase, Web Scraping, Browser Bot, Crawlers, Anti-bot bypass, Form automation, Headless browser
+  const isBrowserAutomationJob = /\b(browser automation|web automation|playwright|puppeteer|selenium|seleniumbase|scrapy|beautifulsoup|cheerio)\b/i.test(text)
+    || (/\b(scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|data extraction|extract data|extracting data)\b/i.test(text)
+        && /\b(browser|web|site|website|python|node|script|bot|bypass|cloudflare|turnstile|anti[- ]bot|stealth)\b/i.test(text))
+    || /\b(browser bot|web bot|browser script|auto[- ]login|auto[- ]clicker|form fill(?:er|ing)?|automated browser|headless (?:chrome|browser)|dom automation)\b/i.test(text)
+    || (/\b(bot|automation|automate|script)\b/i.test(text) && /\b(browser|webpage|website|html|dom|navigate|click|headless)\b/i.test(text));
 
-  if (!isPlaywrightOrScraping) {
+  if (!isBrowserAutomationJob) {
     return false;
   }
 

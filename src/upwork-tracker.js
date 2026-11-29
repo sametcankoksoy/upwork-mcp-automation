@@ -297,9 +297,9 @@ async function runTrackerCycle(options = {}) {
 }
 
 const RADAR_TARGETS = [
-  { action: 'search', params: { query: 'playwright', sort: 'recency', limit: 10 }, label: 'Playwright Jobs' },
-  { action: 'search', params: { query: '"web scraping" OR scraper OR scraping OR "data scraping"', sort: 'recency', limit: 10 }, label: 'Web Scraping' },
-  { action: 'search', params: { query: '"browser automation" OR "playwright scraper" OR "python scraper"', sort: 'recency', limit: 10 }, label: 'Browser Automation' },
+  { action: 'search', params: { query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Browser Automation' },
+  { action: 'search', params: { query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Web Scraping' },
+  { action: 'search', params: { query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Bots & Scraping' },
   { action: 'smart_search', params: { mode: 'most_recent', limit: 10 }, label: 'Most Recent' }
 ];
 let currentRadarTargetIndex = 0;
