@@ -300,27 +300,38 @@ const DEV_CATEGORY = 'Web, Mobile & Software Dev';
 const DS_CATEGORY = 'Data Science & Analytics';
 
 const RADAR_TARGETS = [
-  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev
-  { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All Web & Software Dev' },
+  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev (Category-wide)
+  { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Web, Mobile & Software Dev' },
 
-  // 2. All latest jobs across all subcategories in Data Science & Analytics (AI/ML, Data Extraction/ETL, Data Mining, etc.)
-  { action: 'search', params: { category: DS_CATEGORY, sort: 'recency', limit: 10 }, label: 'All Data Science & Analytics' },
+  // User requested: All 12 individual subcategories in Web, Mobile & Software Dev
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Scripts & Utilities', sort: 'recency', limit: 10 }, label: 'Subcat: Scripts & Utilities' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'AI Apps & Integration', sort: 'recency', limit: 10 }, label: 'Subcat: AI Apps & Integration' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Web Development', sort: 'recency', limit: 10 }, label: 'Subcat: Web Development' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'QA Testing', sort: 'recency', limit: 10 }, label: 'Subcat: QA Testing' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Desktop Application Development', sort: 'recency', limit: 10 }, label: 'Subcat: Desktop App Dev' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Ecommerce Development', sort: 'recency', limit: 10 }, label: 'Subcat: Ecommerce Dev' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Other - Software Development', sort: 'recency', limit: 10 }, label: 'Subcat: Other - Software Dev' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Mobile Development', sort: 'recency', limit: 10 }, label: 'Subcat: Mobile Development' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Blockchain, NFT & Cryptocurrency', sort: 'recency', limit: 10 }, label: 'Subcat: Blockchain & Crypto' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Game Design & Development', sort: 'recency', limit: 10 }, label: 'Subcat: Game Design & Dev' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Product Management & Scrum', sort: 'recency', limit: 10 }, label: 'Subcat: Product Management & Scrum' },
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Web & Mobile Design', sort: 'recency', limit: 10 }, label: 'Subcat: Web & Mobile Design' },
 
-  // 3. Browser Automation & Playwright inside Web & Software Dev
+  // Data Science & Analytics Category & Subcategories
+  { action: 'search', params: { category: DS_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Data Science & Analytics' },
+  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Extraction/ETL', sort: 'recency', limit: 10 }, label: 'Subcat: Data Extraction/ETL' },
+  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Mining & Management', sort: 'recency', limit: 10 }, label: 'Subcat: Data Mining & Management' },
+  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'AI & Machine Learning', sort: 'recency', limit: 10 }, label: 'Subcat: AI & Machine Learning' },
+  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Analysis & Testing', sort: 'recency', limit: 10 }, label: 'Subcat: Data Analysis & Testing' },
+
+  // Targeted Automation & Scraping Queries
   { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation' },
-
-  // 4. Data Extraction, Scraping & ETL inside Data Science & Analytics
-  { action: 'search', params: { category: DS_CATEGORY, query: '"data extraction" OR scraper OR scraping OR "web scraping" OR etl OR crawler', sort: 'recency', limit: 10 }, label: 'DS: Extraction & ETL' },
-
-  // 5. Web Scraping, Crawlers & Data Extraction inside Web & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping' },
-
-  // 6. Puppeteer, Selenium & Browser Bots inside Web & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Bots & Selenium' }
 ];
 let currentRadarTargetIndex = 0;
 
-async function runUpworkMcpRadarCycle() {
+async function runUpworkMcpRadarCycle(targetsToRun = 2) {
   const startedAt = new Date().toISOString();
   let accessToken = null;
   try {
@@ -332,69 +343,81 @@ async function runUpworkMcpRadarCycle() {
     return { ok: false, error: 'no_access_token' };
   }
 
-  const target = RADAR_TARGETS[currentRadarTargetIndex % RADAR_TARGETS.length];
-  currentRadarTargetIndex++;
-
-  let newJobsFound = 0;
-  let jobsUpdated = 0;
+  let totalNewJobs = 0;
+  let totalJobsUpdated = 0;
+  let totalReturned = 0;
   const newJobsList = [];
+  const ranTargets = [];
 
   try {
     const orgUid = await getTalentOrgUid(accessToken);
-    const searchRes = await callUpworkMcpTool(
-      'upwork__find_jobs',
-      {
-        action: target.action,
-        org_uid: orgUid,
-        params: target.params
-      },
-      accessToken
-    );
 
-    const jobs = searchRes?.jobs || [];
-    for (const j of jobs) {
-      const jobId = String(j.id);
-      const { budget, hourlyMin, hourlyMax } = parseBudgetField(j.budget, j.job_type);
-      const activity = j.job_activity || {};
-      const clientTotalSpent = parseMoneyString(j.client?.total_spent);
-      const clientTotalPosted = j.client?.total_posted_jobs || 0;
-      const reviews = j.client?.total_reviews || 0;
-      const totalHires = j.client?.total_hires ?? reviews;
-      const clientHireRate = clientTotalPosted > 0
-        ? Math.min(100, Math.round((Math.max(totalHires, clientTotalSpent > 500 ? 1 : 0) / clientTotalPosted) * 100))
-        : 0;
+    for (let step = 0; step < targetsToRun; step++) {
+      const target = RADAR_TARGETS[currentRadarTargetIndex % RADAR_TARGETS.length];
+      currentRadarTargetIndex++;
+      ranTargets.push(target.label);
 
-      const jobRecord = {
-        job_id: jobId,
-        title: j.title,
-        description: (j.description || j.description_snippet || '').replace(/<\/?untrusted_participant_content>/g, '').trim(),
-        keyword_matched: target.action === 'smart_search' ? (target.label || 'Most Recent') : (target.params.query?.split(' ')[0] || 'Automation'),
-        job_type: j.job_type === 'hourly' ? 'Hourly' : 'Fixed',
-        budget,
-        hourly_min: hourlyMin,
-        hourly_max: hourlyMax,
-        posted_at: j.published_date || j.created_date || new Date().toISOString(),
-        checked_at: new Date().toISOString(),
-        client_country: j.client?.country || j.client?.location?.country || '',
-        client_total_spent: clientTotalSpent,
-        client_hire_rate: clientHireRate,
-        client_total_posted: clientTotalPosted,
-        client_total_hires: totalHires,
-        client_payment_verified: (j.client?.verification_status === 'VERIFIED' || j.client?.payment_verified === true) ? 1 : 0,
-        client_rating: j.client?.rating || 0,
-        current_proposals_tier: j.proposals_tier || 'Less than 5',
-        interviewing_count: activity.invited_to_interview || 0,
-        invites_sent: activity.invites_sent || 0,
-        unanswered_invites: Math.max(0, (activity.invites_sent || 0) - (activity.invited_to_interview || 0)),
-        hires_count: activity.total_hired || 0
-      };
+      const searchRes = await callUpworkMcpTool(
+        'upwork__find_jobs',
+        {
+          action: target.action,
+          org_uid: orgUid,
+          params: target.params
+        },
+        accessToken
+      );
 
-      const isNew = upsertJobAndSnapshot(jobRecord);
-      if (isNew) {
-        newJobsFound++;
-        newJobsList.push(jobRecord);
-      } else {
-        jobsUpdated++;
+      const jobs = searchRes?.jobs || [];
+      totalReturned += jobs.length;
+
+      for (const j of jobs) {
+        const jobId = String(j.id);
+        const { budget, hourlyMin, hourlyMax } = parseBudgetField(j.budget, j.job_type);
+        const activity = j.job_activity || {};
+        const clientTotalSpent = parseMoneyString(j.client?.total_spent);
+        const clientTotalPosted = j.client?.total_posted_jobs || 0;
+        const reviews = j.client?.total_reviews || 0;
+        const totalHires = j.client?.total_hires ?? reviews;
+        const clientHireRate = clientTotalPosted > 0
+          ? Math.min(100, Math.round((Math.max(totalHires, clientTotalSpent > 500 ? 1 : 0) / clientTotalPosted) * 100))
+          : 0;
+
+        const jobRecord = {
+          job_id: jobId,
+          title: j.title,
+          description: (j.description || j.description_snippet || '').replace(/<\/?untrusted_participant_content>/g, '').trim(),
+          keyword_matched: target.action === 'smart_search' ? (target.label || 'Most Recent') : (target.params.subcategory || target.params.query?.split(' ')[0] || target.label),
+          job_type: j.job_type === 'hourly' ? 'Hourly' : 'Fixed',
+          budget,
+          hourly_min: hourlyMin,
+          hourly_max: hourlyMax,
+          posted_at: j.published_date || j.created_date || new Date().toISOString(),
+          checked_at: new Date().toISOString(),
+          client_country: j.client?.country || j.client?.location?.country || '',
+          client_total_spent: clientTotalSpent,
+          client_hire_rate: clientHireRate,
+          client_total_posted: clientTotalPosted,
+          client_total_hires: totalHires,
+          client_payment_verified: (j.client?.verification_status === 'VERIFIED' || j.client?.payment_verified === true) ? 1 : 0,
+          client_rating: j.client?.rating || 0,
+          current_proposals_tier: j.proposals_tier || 'Less than 5',
+          interviewing_count: activity.invited_to_interview || 0,
+          invites_sent: activity.invites_sent || 0,
+          unanswered_invites: Math.max(0, (activity.invites_sent || 0) - (activity.invited_to_interview || 0)),
+          hires_count: activity.total_hired || 0
+        };
+
+        const isNew = upsertJobAndSnapshot(jobRecord);
+        if (isNew) {
+          totalNewJobs++;
+          newJobsList.push(jobRecord);
+        } else {
+          totalJobsUpdated++;
+        }
+      }
+
+      if (step < targetsToRun - 1) {
+        await new Promise(resolve => setTimeout(resolve, 5500));
       }
     }
 
@@ -405,12 +428,12 @@ async function runUpworkMcpRadarCycle() {
       'upwork_mcp_radar',
       startedAt,
       new Date().toISOString(),
-      newJobsFound,
-      jobsUpdated,
-      `Target: [${target.label}] -> ${jobs.length} jobs (${newJobsFound} new, ${jobsUpdated} updated)`
+      totalNewJobs,
+      totalJobsUpdated,
+      `Targets: [${ranTargets.join(' | ')}] -> ${totalReturned} jobs (${totalNewJobs} new, ${totalJobsUpdated} updated)`
     );
 
-    return { ok: true, target: target.label, totalReturned: jobs.length, newJobsFound, jobsUpdated, newJobsList };
+    return { ok: true, targets: ranTargets, totalReturned, newJobsFound: totalNewJobs, jobsUpdated: totalJobsUpdated, newJobsList };
   } catch (err) {
     const errMsg = String(err.message || '');
     if (/restricted|terms of service|cooldown|opened too quickly/i.test(errMsg)) {
@@ -424,11 +447,11 @@ async function runUpworkMcpRadarCycle() {
       'upwork_mcp_radar',
       startedAt,
       new Date().toISOString(),
-      newJobsFound,
-      jobsUpdated,
-      `Target: [${target.label}] -> ${errMsg}`
+      totalNewJobs,
+      totalJobsUpdated,
+      `Targets: [${ranTargets.join(' | ')}] -> ${errMsg}`
     );
-    return { ok: false, target: target.label, error: errMsg };
+    return { ok: false, error: errMsg };
   }
 }
 
