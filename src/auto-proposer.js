@@ -27,6 +27,8 @@ const TERMINAL_PROPOSAL_STATUSES = new Set([
   'skipped_night_limit_reached',
   'skipped_not_core_sametlik',
   'skipped_ai_eval_rejected',
+  'skipped_has_screening_questions',
+  'skipped_overly_complicated',
   'skipped_over_5_proposals',
   'skipped_over_10_proposals',
   'skipped_over_10_minutes',
@@ -38,6 +40,32 @@ const TERMINAL_PROPOSAL_STATUSES = new Set([
   'error_screening_answers',
   'error_confirm'
 ]);
+
+// Detect overly pedantic, question-heavy, micromanaged jobs ("inciğini cinciğini arayan / soru soranlar")
+const QUESTION_OR_TEST_RE = /\b(how would you|how do you approach|what is your approach|what tools would you use and why|describe your methodology|tell us how you would|answer the following questions?|include the word|secret word|write ["'].*?["'] at the (?:top|beginning)|to be considered.*answer|screening questions?|interview questions?|provide answers to|answer these questions|please reply with the word|qualification questions?|code word|password|mention the word|in your proposal.*answer)\b/i;
+
+function isOverlyComplicatedOrQuestionJob(job) {
+  const text = `${job.title || ''}\n${job.description || ''}`;
+
+  // 1. Questionnaire / Interview test questions in description
+  if (QUESTION_OR_TEST_RE.test(text)) {
+    return { rejected: true, reason: 'Contains interview/screening questions in description ("yok şunu nasıl yapardın diyenler")' };
+  }
+
+  // 2. Multiple question marks (3 or more '?') indicating questionnaire in description
+  const questionMarks = (text.match(/\?/g) || []).length;
+  if (questionMarks >= 3) {
+    return { rejected: true, reason: `Too many questions in description (${questionMarks} question marks)` };
+  }
+
+  // 3. Excessively verbose / micromanaged descriptions (> 450 words or > 2600 chars)
+  const words = text.split(/\s+/).filter(Boolean).length;
+  if (words > 450 || text.length > 2800) {
+    return { rejected: true, reason: `Excessively verbose / micromanaged description (${words} words, ${text.length} chars) - user prefers concise, direct briefs` };
+  }
+
+  return { rejected: false };
+}
 
 const TRANSIENT_MCP_ERR_RE = /(fetch failed|econnreset|etimedout|socket hang up|\b502\b|\b503\b|\b504\b|could not read this job's payment terms|try again)/i;
 
@@ -99,8 +127,11 @@ function getDailySubmittedCount() {
 function isTamSametlikJob(job) {
   if (!job || !job.job_id) return false;
   if (isBlockedClientCountry(job.client_country)) return false;
+  if (!isWesternClientCountry(job.client_country)) return false;
+  if (!job.client_payment_verified) return false;
   if (isConsultingOrNonBuildJob(job)) return false;
   if (!isClientGeoAndHistoryEligible(job)) return false;
+  if (isOverlyComplicatedOrQuestionJob(job).rejected) return false;
 
   const text = `${job.title || ''}\n${job.description || ''}`;
   if (LEAD_ENRICHMENT_RE.test(text)) return false;
@@ -134,10 +165,10 @@ function isTamSametlikJob(job) {
   }
 
   // STRICT USER MANDATE: Browser Automation & Web Scraping jobs!
-  // Covers: Browser Automation, Playwright, Puppeteer, Selenium, SeleniumBase, Web Scraping, Browser Bot, Crawlers, Anti-bot bypass, Form automation, Headless browser
+  // Covers: Browser Automation, Playwright, Puppeteer, Selenium, SeleniumBase, Web Scraping, Browser Bot, Crawlers, Anti-bot bypass, Form automation, Headless browser, Data Extraction/ETL
   const isBrowserAutomationJob = /\b(browser automation|web automation|playwright|puppeteer|selenium|seleniumbase|scrapy|beautifulsoup|cheerio)\b/i.test(text)
     || (/\b(scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|data extraction|extract data|extracting data)\b/i.test(text)
-        && /\b(browser|web|site|website|python|node|script|bot|bypass|cloudflare|turnstile|anti[- ]bot|stealth)\b/i.test(text))
+        && /\b(browser|web|site|website|python|node|script|bot|bypass|cloudflare|turnstile|anti[- ]bot|stealth|html|dom|etl)\b/i.test(text))
     || /\b(browser bot|web bot|browser script|auto[- ]login|auto[- ]clicker|form fill(?:er|ing)?|automated browser|headless (?:chrome|browser)|dom automation)\b/i.test(text)
     || (/\b(bot|automation|automate|script)\b/i.test(text) && /\b(browser|webpage|website|html|dom|navigate|click|headless)\b/i.test(text));
 
@@ -291,11 +322,15 @@ function isConsultingOrNonBuildJob(job) {
 }
 
 function isClientHireRateEligible(job) {
+  const verified = Boolean(job?.client_payment_verified);
+  // User mandate: Must be payment verified
+  if (!verified) return false;
+
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const hires = Number(job?.client_total_hires || 0);
 
-  // 1. First-time clients (posted <= 1) are eligible conversion opportunities!
+  // 1. First-time clients (posted <= 1) are eligible conversion opportunities IF payment verified!
   if (posted <= 1) {
     return isClientGeoAndHistoryEligible(job);
   }
@@ -623,6 +658,13 @@ async function submitAutoProposalForJob(job, options = {}) {
       return { ok: false, status: 'skipped_consulting_or_non_dev', job_id: job.job_id };
     }
 
+    const compCheck = isOverlyComplicatedOrQuestionJob(job);
+    if (compCheck.rejected) {
+      console.log(`[Auto-Proposer] Skipping job ${job.job_id} (${job.title}): ${compCheck.reason}`);
+      recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_overly_complicated', null, compCheck.reason);
+      return { ok: false, status: 'skipped_overly_complicated', job_id: job.job_id, reason: compCheck.reason };
+    }
+
     if (isBlockedClientCountry(job.client_country) || !isClientHireRateEligible(job)) {
       const reason = `Client blocked or ineligible: country=${job.client_country}, verified=${job.client_payment_verified}, hireRate=${job.client_hire_rate}% (posted=${job.client_total_posted}, hires=${job.client_total_hires})`;
       recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_low_hire_rate', null, reason);
@@ -763,37 +805,14 @@ async function submitAutoProposalForJob(job, options = {}) {
   const appliedBoost = 0;
   delete createParams.boost_connects;
 
-  // Handle screening questions if present before confirm
+  // User mandate: STRICTLY REJECT jobs with screening/interview questions ("yok şunu nasıl yapardın bunu nasıl yapardın diye detay soru soranlara başvurma")
   const rawQuestions = preview.screening_questions || preview.screening_answers || [];
   const hasQuestions = Array.isArray(rawQuestions) && rawQuestions.length > 0;
   if (hasQuestions) {
-    createParams.answers = rawQuestions.map(q => {
-      const qStr = typeof q === 'string' ? q : (q?.question || String(q));
-      const cleanQ = qStr.replace(/<\/?untrusted_participant_content>/gi, '').trim();
-      return {
-        question: cleanQ,
-        answer: answerScreeningQuestion(cleanQ, job.title, shareUrl)
-      };
-    });
-
-    try {
-      previewRes = await callUpworkMcpWithRetry(
-        'upwork__manage_proposals',
-        {
-          action: 'create',
-          org_uid: orgUid,
-          params: createParams
-        },
-        accessToken
-      );
-    } catch (createErr2) {
-      recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, baseConnectsCost, 'error_screening_answers', null, createErr2.message);
-      if (onProposalFallbackReady && !options.skipFallbackNotify) {
-        notifyFallbackOnce({ job, coverLetter, shareUrl, chargedAmount, connectsCost: baseConnectsCost, error: createErr2.message });
-      }
-      ensureVideoGenerated(job.job_id, false).catch(() => {});
-      return { ok: false, status: 'error_screening_answers', error: createErr2.message, job_id: job.job_id };
-    }
+    const reason = `Job has ${rawQuestions.length} screening question(s). User strictly forbids applying to jobs with screening questionnaires ("detay soru soranlar").`;
+    console.log(`[Auto-Proposer] Skipping proposal for ${job.job_id} (${job.title}): ${reason}`);
+    recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_has_screening_questions', previewRes?.preview_id, reason);
+    return { ok: false, status: 'skipped_has_screening_questions', job_id: job.job_id, reason };
   }
 
   if (typeof previewRes === 'string' || !previewRes?.preview_id) {

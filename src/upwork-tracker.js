@@ -297,18 +297,25 @@ async function runTrackerCycle(options = {}) {
 }
 
 const DEV_CATEGORY = 'Web, Mobile & Software Dev';
+const DS_CATEGORY = 'Data Science & Analytics';
 
 const RADAR_TARGETS = [
-  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev (All, AI Apps, Scripts, Web Dev, Mobile, etc.)
+  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All Web & Software Dev' },
 
-  // 2. Browser Automation & Playwright inside Web & Software Dev
+  // 2. All latest jobs across all subcategories in Data Science & Analytics (AI/ML, Data Extraction/ETL, Data Mining, etc.)
+  { action: 'search', params: { category: DS_CATEGORY, sort: 'recency', limit: 10 }, label: 'All Data Science & Analytics' },
+
+  // 3. Browser Automation & Playwright inside Web & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation' },
 
-  // 3. Web Scraping, Crawlers & Data Extraction inside Web & Software Dev
+  // 4. Data Extraction, Scraping & ETL inside Data Science & Analytics
+  { action: 'search', params: { category: DS_CATEGORY, query: '"data extraction" OR scraper OR scraping OR "web scraping" OR etl OR crawler', sort: 'recency', limit: 10 }, label: 'DS: Extraction & ETL' },
+
+  // 5. Web Scraping, Crawlers & Data Extraction inside Web & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping' },
 
-  // 4. Puppeteer, Selenium & Browser Bots inside Web & Software Dev
+  // 6. Puppeteer, Selenium & Browser Bots inside Web & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Bots & Selenium' }
 ];
 let currentRadarTargetIndex = 0;

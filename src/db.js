@@ -319,22 +319,22 @@ function isClientGeoAndHistoryEligible(job) {
   // Strictly require Western countries only
   if (!isWesternClientCountry(country)) return false;
 
+  const verified = Boolean(job?.client_payment_verified);
+  // User mandate: STRICTLY REQUIRE PAYMENT VERIFIED (both first-time and established clients)
+  if (!verified) return false;
+
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const spent = Number(job?.client_total_spent || 0);
   const hires = Number(job?.client_total_hires || 0);
-  const verified = Boolean(job?.client_payment_verified);
 
   // 1. BRAND NEW FIRST-TIME CLIENTS (posted <= 1):
-  // User mandate: Brand new clients posting their first job are prime conversion opportunities!
+  // Eligible conversion opportunity IF payment verified
   if (posted <= 1) {
     return true;
   }
 
   // 2. ESTABLISHED CLIENTS (posted >= 2):
-  // Established clients MUST have payment verified
-  if (!verified) return false;
-
   // STRICT REJECTION FOR GHOST POSTERS:
   // - 2+ jobs posted and 0 hires -> REJECT
   // - 3+ jobs posted and hire rate < 50% -> REJECT
