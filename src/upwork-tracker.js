@@ -296,11 +296,20 @@ async function runTrackerCycle(options = {}) {
   return { mode, newJobsFound, jobsUpdated };
 }
 
+const DEV_CATEGORY = 'Web, Mobile & Software Dev';
+
 const RADAR_TARGETS = [
-  { action: 'search', params: { query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Browser Automation' },
-  { action: 'search', params: { query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Web Scraping' },
-  { action: 'search', params: { query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Bots & Scraping' },
-  { action: 'smart_search', params: { mode: 'most_recent', limit: 10 }, label: 'Most Recent' }
+  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev (All, AI Apps, Scripts, Web Dev, Mobile, etc.)
+  { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All Web & Software Dev' },
+
+  // 2. Browser Automation & Playwright inside Web & Software Dev
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation' },
+
+  // 3. Web Scraping, Crawlers & Data Extraction inside Web & Software Dev
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping' },
+
+  // 4. Puppeteer, Selenium & Browser Bots inside Web & Software Dev
+  { action: 'search', params: { category: DEV_CATEGORY, query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Bots & Selenium' }
 ];
 let currentRadarTargetIndex = 0;
 
