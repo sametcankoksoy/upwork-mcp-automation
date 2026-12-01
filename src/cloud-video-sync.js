@@ -199,6 +199,7 @@ async function resolveCloudVideoMeta(idOrToken) {
           share_id: shareId,
           title: String(data.title || 'Quick Video for Your Project'),
           client_country: String(data.client_country || ''),
+          uploaded_at: String(data.uploaded_at || ''),
           video_cdn_url: `${CDN_BASE}/${shareId}.mp4`,
           thumb_cdn_url: `${CDN_BASE}/${shareId}.jpg`,
           from_cloud: true

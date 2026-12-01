@@ -191,27 +191,60 @@ async function detectVisitorTimezone(req) {
     }
 
     const url = `http://ip-api.com/json/${isPublicIp ? encodeURIComponent(cleanIp) : ''}?fields=status,country,regionName,city,timezone,offset`;
-    const geoRes = await fetch(url, { signal: AbortSignal.timeout(2000) });
-    if (!geoRes.ok) return cfCountryFallback(req);
+    try {
+      const geoRes = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (geoRes.ok) {
+        const data = await geoRes.json();
+        if (data.status === 'success' && data.timezone) {
+          const utcOffset = formatUtcOffset(data.offset || 0);
+          const locationName = data.regionName || data.city || data.country || '';
+          const label = locationName
+            ? `Times in ${locationName} · ${data.timezone} (${utcOffset})`
+            : `Times in ${data.timezone} (${utcOffset})`;
+          const result = {
+            timezone: data.timezone,
+            utc_offset: utcOffset,
+            city: data.city,
+            region: data.regionName,
+            country: data.country,
+            label
+          };
+          ipGeoCache.set(cacheKey, result);
+          return result;
+        }
+      }
+    } catch {}
 
-    const data = await geoRes.json();
-    if (data.status === 'success' && data.timezone) {
-      const utcOffset = formatUtcOffset(data.offset || 0);
-      const locationName = data.regionName || data.city || data.country || '';
-      const label = locationName
-        ? `Times in ${locationName} · ${data.timezone} (${utcOffset})`
-        : `Times in ${data.timezone} (${utcOffset})`;
-      const result = {
-        timezone: data.timezone,
-        utc_offset: utcOffset,
-        city: data.city,
-        region: data.regionName,
-        country: data.country,
-        label
-      };
-      ipGeoCache.set(cacheKey, result);
-      return result;
+    // Fallback geolocation provider (HTTPS, avoids shared-IP rate-limit on ip-api.com)
+    if (isPublicIp) {
+      try {
+        const fbRes = await fetch(`https://ipwho.is/${encodeURIComponent(cleanIp)}`, { signal: AbortSignal.timeout(2500) });
+        if (fbRes.ok) {
+          const fb = await fbRes.json();
+          if (fb.success !== false && fb.country) {
+            const tzId = fb.timezone?.id || '';
+            const utcOffset = typeof fb.timezone?.offset === 'number'
+              ? formatUtcOffset(fb.timezone.offset)
+              : (fb.timezone?.utc ? `UTC${fb.timezone.utc}` : '');
+            const locationName = fb.region || fb.city || fb.country || '';
+            const label = tzId
+              ? (locationName ? `Times in ${locationName} · ${tzId} (${utcOffset})` : `Times in ${tzId} (${utcOffset})`)
+              : locationName;
+            const result = {
+              timezone: tzId,
+              utc_offset: utcOffset,
+              city: fb.city || '',
+              region: fb.region || '',
+              country: fb.country || '',
+              label
+            };
+            ipGeoCache.set(cacheKey, result);
+            return result;
+          }
+        }
+      } catch {}
     }
+
     return cfCountryFallback(req);
   } catch {
     return cfCountryFallback(req);
@@ -318,6 +351,27 @@ app.use(async (req, res, next) => {
   return sendPrivatePortalLocked(req, res);
 });
 
+const inflightCacheDownloads = new Set();
+
+function cacheAssetAtomically(cdnUrl, destPath) {
+  if (fs.existsSync(destPath) || inflightCacheDownloads.has(destPath)) return;
+  inflightCacheDownloads.add(destPath);
+  const tmpPath = `${destPath}.${process.pid}.${Date.now()}.tmp`;
+  fetch(cdnUrl)
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.arrayBuffer();
+    })
+    .then(buf => fs.promises.writeFile(tmpPath, Buffer.from(buf)))
+    .then(() => fs.promises.rename(tmpPath, destPath))
+    .catch(() => {
+      fs.promises.unlink(tmpPath).catch(() => {});
+    })
+    .finally(() => {
+      inflightCacheDownloads.delete(destPath);
+    });
+}
+
 function getVideoCacheVersion(info) {
   try {
     if (info?.hasLocalVideo && info?.localVideoPath && fs.existsSync(info.localVideoPath)) {
@@ -382,12 +436,9 @@ app.get('/videos/:idOrToken.mp4', async (req, res) => {
         return res.end();
       }
 
-      // Cache file locally in background if this was a full (non-range) request
-      if (!req.headers.range && !fs.existsSync(cachedVideoFile)) {
-        fetch(cdnUrl)
-          .then(r => r.arrayBuffer())
-          .then(buf => fs.promises.writeFile(cachedVideoFile, Buffer.from(buf)))
-          .catch(() => {});
+      // Cache file locally atomically in background if not yet cached
+      if (!fs.existsSync(cachedVideoFile)) {
+        cacheAssetAtomically(cdnUrl, cachedVideoFile);
       }
 
       const nodeStream = Readable.fromWeb(remoteResp.body);
@@ -427,10 +478,7 @@ app.get('/thumbnails/:idOrToken.jpg', async (req, res) => {
         res.setHeader('Content-Disposition', 'inline');
         res.setHeader('Cache-Control', 'public, max-age=86400');
 
-        fetch(cdnUrl)
-          .then(r => r.arrayBuffer())
-          .then(buf => fs.promises.writeFile(cachedThumbFile, Buffer.from(buf)))
-          .catch(() => {});
+        cacheAssetAtomically(cdnUrl, cachedThumbFile);
 
         const nodeStream = Readable.fromWeb(remoteResp.body);
         return nodeStream.pipe(res);
@@ -842,7 +890,10 @@ function escapeTgHtml(str) {
 async function sendTelegramMessage(text, options = {}) {
   const tgToken = process.env.TELEGRAM_BOT_TOKEN || getSetting('telegram_bot_token');
   const tgChatId = options.chatId || process.env.TELEGRAM_CHAT_ID || getSetting('telegram_chat_id');
-  if (!tgToken || !tgChatId) return null;
+  if (!tgToken || !tgChatId) {
+    console.warn('[Telegram] Skipped sendMessage: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not configured.');
+    return null;
+  }
   try {
     const resp = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
       method: 'POST',
@@ -1568,35 +1619,27 @@ app.post('/api/auto-proposals/apply/:jobId', async (req, res) => {
   }
 });
 
-// API: Generate Loom Video for a Job (SeleniumBase UC + Chrome + FFmpeg)
-app.post('/api/generate-loom/:jobId', (req, res) => {
+// API: Generate Loom Video for a Job (SeleniumBase UC + Chrome + FFmpeg + Cloud CDN Publish)
+app.post('/api/generate-loom/:jobId', async (req, res) => {
   const jobId = req.params.jobId;
-  const scriptPath = path.join(__dirname, '..', 'scripts', 'render_video_generator.py');
-  const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
-  const upworkUrl = jobId.startsWith('http')
-    ? jobId
-    : (jobId.startsWith('~')
-      ? `https://www.upwork.com/jobs/${jobId}`
-      : (jobId.startsWith('02') && jobId.length >= 20
-        ? `https://www.upwork.com/jobs/~${jobId}`
-        : `https://www.upwork.com/jobs/~02${jobId}`));
-  const outPath = path.join(videosDir, `${jobId}.mp4`);
+  console.log(`[Video-Gen] Generating & publishing video for ${jobId}...`);
 
-  console.log(`[Video-Gen] Generating video for ${jobId} -> ${upworkUrl}...`);
-
-  execFile(pythonCmd, [scriptPath, upworkUrl, outPath], { maxBuffer: 1024 * 1024 * 20, timeout: 120000 }, (err, stdout, stderr) => {
-    if (err) {
-      console.error('[Video-Gen] Error:', stderr || err.message);
-      return res.status(500).json({ ok: false, error: stderr || err.message });
-    }
+  try {
+    await ensureVideoGenerated(jobId, false);
     const shareId = getShareHash(jobId);
+    const job = db.prepare('SELECT * FROM jobs WHERE job_id = ?').get(jobId) || { job_id: jobId, title: 'your project', description: '' };
+    await uploadJobVideoToCloud(jobId, {
+      videosDir,
+      thumbsDir,
+      title: job.title || '',
+      clientCountry: job.client_country || '',
+      shareId
+    }).catch(upErr => console.warn(`[Video-Gen] Cloud upload warning for ${jobId}:`, upErr.message));
+
     const videoFile = `/videos/${shareId}.mp4`;
     const loomPage = `/share/${shareId}`;
-    const job = db.prepare('SELECT * FROM jobs WHERE job_id = ?').get(jobId) || { job_id: jobId, title: 'your project', description: '' };
-    const host = req.get('host') || `localhost:${PORT}`;
-    const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
-    const baseUrl = `${protocol}://${host}`;
-    const proposalText = buildRyanCoverLetter(job, `${baseUrl}/share/${shareId}`);
+    const publicBaseUrl = process.env.PUBLIC_LOOM_URL || 'https://loom.sametcankoksoy.com';
+    const proposalText = buildRyanCoverLetter(job, `${publicBaseUrl}/share/${shareId}`);
 
     res.json({
       ok: true,
@@ -1604,9 +1647,13 @@ app.post('/api/generate-loom/:jobId', (req, res) => {
       share_id: shareId,
       video_url: videoFile,
       loom_url: loomPage,
+      public_url: `${publicBaseUrl}${loomPage}`,
       proposal_text: proposalText
     });
-  });
+  } catch (err) {
+    console.error('[Video-Gen] Error:', err.stderr || err.message);
+    res.status(500).json({ ok: false, error: err.stderr || err.message });
+  }
 });
 
 // Route: Loom View Player Page (/share/<32-char-hex> and legacy /loom/:jobId or /l/:jobId)
@@ -1675,9 +1722,14 @@ const PORT = process.env.PORT || 3050;
 
 // Healthcheck endpoint for UptimeRobot / Cron-job.org / Render keep-alive
 app.get('/health', (req, res) => {
+  const tgConfigured = Boolean((process.env.TELEGRAM_BOT_TOKEN || getSetting('telegram_bot_token')) && (process.env.TELEGRAM_CHAT_ID || getSetting('telegram_chat_id')));
   res.json({
     status: 'ok',
     mode: IS_RENDER_CLOUD ? 'render_loom_portal_only' : 'local_mcp_engine',
+    alerts: {
+      telegram_configured: tgConfigured,
+      email_configured: isEmailConfigured()
+    },
     uptime: process.uptime(),
     timestamp: new Date().toISOString()
   });
@@ -1691,7 +1743,7 @@ if (require.main === module) {
   if (IS_RENDER_CLOUD) {
     console.log('[Render-Portal] Cloud Portal-Only mode active. Upwork MCP radar, auto-proposer, flconsole, and Telegram polling are DISABLED on Render (strictly local PC only).');
     // Self keep-alive ping every 4 minutes so Render free tier stays warm for client Loom views
-    const externalUrl = process.env.RENDER_EXTERNAL_URL || 'https://upwork-mcp-automation.onrender.com';
+    const externalUrl = process.env.RENDER_EXTERNAL_URL || 'https://upwork-mcp-automation-zygn.onrender.com';
     setInterval(() => {
       fetch(`${externalUrl}/health`).catch(() => {});
     }, 4 * 60 * 1000);

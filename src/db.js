@@ -299,7 +299,7 @@ const BLOCKED_COUNTRIES_RE = BLOCKED_COUNTRY_NAMES_RE;
 
 const US_COUNTRY_RE = /^(usa|us|united states|united states of america)$/i;
 const TIER1_FIRST_POST_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|austria|aut)$/i;
-const WESTERN_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|new zealand|nzl|germany|deu|switzerland|che|netherlands|nld|france|fra|sweden|swe|norway|nor|denmark|dnk|finland|fin|ireland|irl|austria|aut|belgium|bel|luxembourg|lux|spain|esp|italy|ita)$/i;
+const WESTERN_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|new zealand|nzl|germany|deu|switzerland|che|netherlands|nld|france|fra|sweden|swe|norway|nor|denmark|dnk|finland|fin|ireland|irl|austria|aut|belgium|bel|luxembourg|lux|spain|esp|italy|ita|portugal|prt|iceland|isl)$/i;
 
 function isUsClientCountry(country) {
   return US_COUNTRY_RE.test(String(country || '').trim());
@@ -313,7 +313,7 @@ function isWesternClientCountry(country) {
   return WESTERN_COUNTRIES_RE.test(String(country || '').trim());
 }
 
-function isClientGeoAndHistoryEligible(job) {
+function isClientGeoAndHistoryEligible(job, { strictEnriched = false } = {}) {
   const country = String(job?.client_country || '').trim();
   if (isBlockedClientCountry(country)) return false;
   // Strictly require Western countries only
@@ -335,7 +335,15 @@ function isClientGeoAndHistoryEligible(job) {
   }
 
   // 2. ESTABLISHED CLIENTS (posted >= 2):
-  // STRICT REJECTION FOR GHOST POSTERS:
+  // Before action:'get' enrichment, Upwork search results omit real total_hires (returning only total_reviews).
+  // Reject obvious zero-spend ghost posters immediately, but let spending clients proceed to action:'get'
+  // where real hire_rate_percent and jobs_with_hires are verified strictly!
+  if (!strictEnriched) {
+    if (posted >= 2 && hires === 0 && spent === 0) return false;
+    return spent > 0 || hires >= 1;
+  }
+
+  // STRICT REJECTION FOR GHOST POSTERS (using verified client_record from action:'get'):
   // - 2+ jobs posted and 0 hires -> REJECT
   // - 3+ jobs posted and hire rate < 50% -> REJECT
   // - 10+ jobs posted and hire rate < 60% -> REJECT
@@ -603,9 +611,31 @@ function upsertJobAndSnapshot(jobData) {
       ? 'hired'
       : (isGhost ? 'ghost' : (jobData.job_status || existing.job_status));
 
+    const mergedVerified = Math.max(
+      Number(existing.client_payment_verified || 0),
+      jobData.client_payment_verified ? 1 : 0
+    );
+    const mergedCountry = (jobData.client_country && String(jobData.client_country).trim())
+      ? String(jobData.client_country).trim()
+      : existing.client_country;
+    const mergedDesc = (jobData.description && String(jobData.description).length > String(existing.description || '').length)
+      ? jobData.description
+      : existing.description;
+    const mergedSpent = Math.max(Number(existing.client_total_spent || 0), Number(jobData.client_total_spent || 0));
+    const mergedPosted = Math.max(Number(existing.client_total_posted || 0), Number(jobData.client_total_posted || 0));
+    const mergedHires = Math.max(Number(existing.client_total_hires || 0), Number(jobData.client_total_hires || 0));
+    const mergedHireRate = Math.max(Number(existing.client_hire_rate || 0), Number(jobData.client_hire_rate || 0));
+
     const sniperScore = calculateSniperScore({
       ...existing,
       ...jobData,
+      description: mergedDesc,
+      client_country: mergedCountry,
+      client_payment_verified: mergedVerified,
+      client_total_spent: mergedSpent,
+      client_total_posted: mergedPosted,
+      client_total_hires: mergedHires,
+      client_hire_rate: mergedHireRate,
       current_proposals_numeric: proposalsNumeric,
       is_ghost_job: isGhost
     });
@@ -613,6 +643,13 @@ function upsertJobAndSnapshot(jobData) {
     db.prepare(`
       UPDATE jobs SET
         last_checked_at = ?,
+        description = ?,
+        client_country = ?,
+        client_payment_verified = ?,
+        client_total_spent = ?,
+        client_total_posted = ?,
+        client_total_hires = ?,
+        client_hire_rate = ?,
         current_proposals_tier = ?,
         current_proposals_numeric = ?,
         interviewing_count = ?,
@@ -631,6 +668,13 @@ function upsertJobAndSnapshot(jobData) {
       WHERE job_id = ?
     `).run(
       nowIso,
+      mergedDesc,
+      mergedCountry,
+      mergedVerified,
+      mergedSpent,
+      mergedPosted,
+      mergedHires,
+      mergedHireRate,
       jobData.current_proposals_tier || existing.current_proposals_tier,
       proposalsNumeric,
       jobData.interviewing_count ?? existing.interviewing_count,

@@ -323,21 +323,31 @@
     let maxWatchSecs = 0;
     let lastProgressSentAt = 0;
 
-    function sendViewEvent(eventType, watchSeconds = 0, watchPercent = 0) {
+    function sendViewEvent(eventType, watchSeconds = 0, watchPercent = 0, useBeacon = false) {
       const sec = Math.max(maxWatchSecs, Math.round(Number(watchSeconds) || 0));
       const pct = Math.min(100, Math.max(maxWatchedPct, Math.round(Number(watchPercent) || 0)));
       maxWatchSecs = sec;
       maxWatchedPct = pct;
 
-      fetch(`/api/track-view/${encodeURIComponent(jobId)}`, {
+      const endpoint = `/api/track-view/${encodeURIComponent(jobId)}`;
+      const payload = JSON.stringify({
+        event_type: eventType,
+        watch_seconds: maxWatchSecs,
+        watch_percent: maxWatchedPct
+      });
+
+      if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        try {
+          const blob = new Blob([payload], { type: 'application/json' });
+          if (navigator.sendBeacon(endpoint, blob)) return;
+        } catch {}
+      }
+
+      fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         keepalive: true,
-        body: JSON.stringify({
-          event_type: eventType,
-          watch_seconds: maxWatchSecs,
-          watch_percent: maxWatchedPct
-        })
+        body: payload
       }).catch(() => {});
     }
 
@@ -460,11 +470,25 @@
       sendViewEvent('video_completed', video.duration || maxWatchSecs || 35, 100);
     });
 
-    window.addEventListener('beforeunload', () => {
-      if (maxWatchedPct > 0) {
-        sendViewEvent('page_leave', maxWatchSecs, maxWatchedPct);
+    let hasSentLeave = false;
+    function flushLeaveEvent() {
+      if (hasSentLeave) return;
+      if (maxWatchedPct > 0 || hasTrackedPlay) {
+        hasSentLeave = true;
+        sendViewEvent('page_leave', maxWatchSecs, maxWatchedPct, true);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushLeaveEvent();
+      } else {
+        hasSentLeave = false;
       }
     });
+
+    window.addEventListener('pagehide', flushLeaveEvent);
+    window.addEventListener('beforeunload', flushLeaveEvent);
 
     function seekVideo(e) {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -529,19 +553,35 @@
         grid.appendChild(span);
       }
 
+      // Ensure selectedDay is a valid selectable weekday
+      const todayStart = new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate());
+      const firstValidDay = (() => {
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(selectedYear, selectedMonth, d);
+          const dow = dt.getDay();
+          if (dow !== 0 && dow !== 6 && dt >= todayStart) return d;
+        }
+        return 1;
+      })();
+      const selDt = new Date(selectedYear, selectedMonth, selectedDay);
+      if (selectedDay > daysInMonth || selDt.getDay() === 0 || selDt.getDay() === 6 || selDt < todayStart) {
+        selectedDay = firstValidDay;
+      }
+
       // Day buttons
       for (let d = 1; d <= daysInMonth; d++) {
         const btn = document.createElement('button');
         btn.textContent = d;
         btn.className = 'w-8 h-8 sm:w-9 sm:h-9 mx-auto rounded-xl flex items-center justify-center transition-all ';
         
-        // Is weekday?
-        const dayOfWeek = new Date(selectedYear, selectedMonth, d).getDay();
+        const cellDate = new Date(selectedYear, selectedMonth, d);
+        const dayOfWeek = cellDate.getDay();
         const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+        const isSelectable = !isWeekend && cellDate >= todayStart;
 
-        if (d === selectedDay) {
+        if (d === selectedDay && isSelectable) {
           btn.className += 'bg-[#14a800] text-white font-extrabold shadow-md scale-105';
-        } else if (!isWeekend && d >= (selectedMonth === curDate.getMonth() ? curDate.getDate() : 1)) {
+        } else if (isSelectable) {
           btn.className += 'bg-[#dcfce7] text-[#15803d] font-bold hover:bg-[#bbf7d0]';
           btn.onclick = () => selectDay(d);
         } else {
@@ -560,9 +600,16 @@
     }
 
     function changeMonth(delta) {
-      selectedMonth += delta;
-      if (selectedMonth < 0) { selectedMonth = 11; selectedYear--; }
-      if (selectedMonth > 11) { selectedMonth = 0; selectedYear++; }
+      let nextMonth = selectedMonth + delta;
+      let nextYear = selectedYear;
+      if (nextMonth < 0) { nextMonth = 11; nextYear--; }
+      if (nextMonth > 11) { nextMonth = 0; nextYear++; }
+      // Prevent navigating to months completely in the past
+      if (nextYear < curDate.getFullYear() || (nextYear === curDate.getFullYear() && nextMonth < curDate.getMonth())) {
+        return;
+      }
+      selectedMonth = nextMonth;
+      selectedYear = nextYear;
       selectedDay = 1;
       renderCalendar();
     }

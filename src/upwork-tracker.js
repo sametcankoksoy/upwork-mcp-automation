@@ -300,38 +300,29 @@ const DEV_CATEGORY = 'Web, Mobile & Software Dev';
 const DS_CATEGORY = 'Data Science & Analytics';
 
 const RADAR_TARGETS = [
-  // 1. All latest jobs across all subcategories in Web, Mobile & Software Dev (Category-wide)
+  // 1. All latest jobs across ALL 12 subcategories in Web, Mobile & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Web, Mobile & Software Dev' },
 
-  // User requested: All 12 individual subcategories in Web, Mobile & Software Dev
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Scripts & Utilities', sort: 'recency', limit: 10 }, label: 'Subcat: Scripts & Utilities' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'AI Apps & Integration', sort: 'recency', limit: 10 }, label: 'Subcat: AI Apps & Integration' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Web Development', sort: 'recency', limit: 10 }, label: 'Subcat: Web Development' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'QA Testing', sort: 'recency', limit: 10 }, label: 'Subcat: QA Testing' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Desktop Application Development', sort: 'recency', limit: 10 }, label: 'Subcat: Desktop App Dev' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Ecommerce Development', sort: 'recency', limit: 10 }, label: 'Subcat: Ecommerce Dev' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Other - Software Development', sort: 'recency', limit: 10 }, label: 'Subcat: Other - Software Dev' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Mobile Development', sort: 'recency', limit: 10 }, label: 'Subcat: Mobile Development' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Blockchain, NFT & Cryptocurrency', sort: 'recency', limit: 10 }, label: 'Subcat: Blockchain & Crypto' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Game Design & Development', sort: 'recency', limit: 10 }, label: 'Subcat: Game Design & Dev' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Product Management & Scrum', sort: 'recency', limit: 10 }, label: 'Subcat: Product Management & Scrum' },
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Web & Mobile Design', sort: 'recency', limit: 10 }, label: 'Subcat: Web & Mobile Design' },
+  // 2. Browser Automation, Playwright, Puppeteer & Selenium across ALL 12 Dev subcategories
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright OR puppeteer OR selenium', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation & Playwright' },
 
-  // Data Science & Analytics Category & Subcategories
+  // 3. All latest jobs across ALL 4 subcategories in Data Science & Analytics
   { action: 'search', params: { category: DS_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Data Science & Analytics' },
-  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Extraction/ETL', sort: 'recency', limit: 10 }, label: 'Subcat: Data Extraction/ETL' },
-  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Mining & Management', sort: 'recency', limit: 10 }, label: 'Subcat: Data Mining & Management' },
-  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'AI & Machine Learning', sort: 'recency', limit: 10 }, label: 'Subcat: AI & Machine Learning' },
-  { action: 'search', params: { category: DS_CATEGORY, subcategory: 'Data Analysis & Testing', sort: 'recency', limit: 10 }, label: 'Subcat: Data Analysis & Testing' },
 
-  // Targeted Automation & Scraping Queries
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation' },
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping' },
-  { action: 'search', params: { category: DEV_CATEGORY, query: 'puppeteer OR selenium OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Bots & Selenium' }
+  // 4. Web Scraping, Crawlers, Bots & Anti-Bot across ALL 12 Dev subcategories
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction" OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping & Bots' },
+
+  // 5. High-density Scripts & Utilities subcategory
+  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Scripts & Utilities', sort: 'recency', limit: 10 }, label: 'Subcat: Scripts & Utilities' },
+
+  // 6. Data Extraction, Scraping & ETL across ALL 4 Data Science subcategories
+  { action: 'search', params: { category: DS_CATEGORY, query: '"data extraction" OR scraper OR scraping OR "web scraping" OR etl OR crawler', sort: 'recency', limit: 10 }, label: 'DS: Extraction & ETL Scraping' }
 ];
 let currentRadarTargetIndex = 0;
 
-async function runUpworkMcpRadarCycle(targetsToRun = 2) {
+// 1 target every 3 minutes = 20 searches/hr = 480 searches/day (safely under 600 safe / 750 official daily limit)
+// Full 6-target rotation completes every 18 minutes (well inside the 20-minute freshness & <10 proposal window!)
+async function runUpworkMcpRadarCycle(targetsToRun = 1) {
   const startedAt = new Date().toISOString();
   let accessToken = null;
   try {

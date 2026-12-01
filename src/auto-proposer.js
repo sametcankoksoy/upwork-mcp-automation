@@ -32,6 +32,7 @@ const TERMINAL_PROPOSAL_STATUSES = new Set([
   'skipped_over_5_proposals',
   'skipped_over_10_proposals',
   'skipped_over_10_minutes',
+  'skipped_over_freshness_limit',
   'skipped_private_listing',
   'skipped_already_applied',
   'skipped_already_hired',
@@ -321,7 +322,7 @@ function isConsultingOrNonBuildJob(job) {
   return !hasBuildSignal;
 }
 
-function isClientHireRateEligible(job) {
+function isClientHireRateEligible(job, { strictEnriched = false } = {}) {
   const verified = Boolean(job?.client_payment_verified);
   // User mandate: Must be payment verified
   if (!verified) return false;
@@ -329,13 +330,23 @@ function isClientHireRateEligible(job) {
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const hires = Number(job?.client_total_hires || 0);
+  const spent = Number(job?.client_total_spent || 0);
 
   // 1. First-time clients (posted <= 1) are eligible conversion opportunities IF payment verified!
   if (posted <= 1) {
-    return isClientGeoAndHistoryEligible(job);
+    return isClientGeoAndHistoryEligible(job, { strictEnriched });
   }
 
-  // 2. Strictly reject ghost posters with multiple jobs and low/zero hires:
+  // Pre-enrichment (from search summary): Upwork search omits real total_hires (returning only reviews).
+  // Reject obvious zero-spend ghost posters immediately, but allow spending clients through to action:'get'
+  // where real hire_rate_percent and jobs_with_hires are verified strictly.
+  if (!strictEnriched) {
+    if (posted >= 2 && hires === 0 && spent === 0) return false;
+    return isClientGeoAndHistoryEligible(job, { strictEnriched: false });
+  }
+
+  // 2. Post-enrichment (REAL client_record from action:'get'):
+  // Strictly reject ghost posters with multiple jobs and low/zero hires:
   // - 2+ jobs posted and 0 hires -> REJECT
   // - 3+ jobs posted and hire rate < 50% -> REJECT
   // - 10+ jobs posted and hire rate < 60% -> REJECT
@@ -343,7 +354,7 @@ function isClientHireRateEligible(job) {
   if (posted >= 3 && hireRate < 50) return false;
   if (posted >= 10 && hireRate < 60) return false;
 
-  return isClientGeoAndHistoryEligible(job);
+  return isClientGeoAndHistoryEligible(job, { strictEnriched: true });
 }
 
 function isJobEligibleForAutoProposal(job, options = {}) {
@@ -386,7 +397,7 @@ function isJobEligibleForAutoProposal(job, options = {}) {
   if (isHourly) {
     if (job.hourly_max > 0 && job.hourly_max < 30) return false;
   } else {
-    if (job.budget > 0 && job.budget < 150) return false;
+    if (job.budget > 0 && job.budget < 200) return false;
   }
 
   const existingProp = db.prepare('SELECT status FROM auto_proposals WHERE job_id = ?').get(job.job_id);
@@ -592,7 +603,8 @@ async function submitAutoProposalForJob(job, options = {}) {
     }
 
     // Verify real client_record (jobs_posted, hire_rate_percent) via rate-limited Upwork MCP action:'get'
-    // so incomplete smart_search summaries (e.g. posted=0/1) never slip past the ghost-client filter.
+    // so incomplete smart_search summaries (e.g. posted=0/1 or missing total_hires) never slip past OR get falsely rejected.
+    let mcpClientRecord = null;
     if (!detJob) {
       try {
         const preToken = await getValidAccessToken();
@@ -605,6 +617,7 @@ async function submitAutoProposalForJob(job, options = {}) {
             1
           );
           const cr = mcpDet?.client_record;
+          mcpClientRecord = cr || null;
           const mjp = mcpDet?.data?.marketplaceJobPosting;
           if (cr) {
             job.client_total_posted = cr.jobs_posted ?? job.client_total_posted;
@@ -665,14 +678,16 @@ async function submitAutoProposalForJob(job, options = {}) {
       return { ok: false, status: 'skipped_overly_complicated', job_id: job.job_id, reason: compCheck.reason };
     }
 
-    if (isBlockedClientCountry(job.client_country) || !isClientHireRateEligible(job)) {
+    const hasRealClientRecord = Boolean(detJob || mcpClientRecord);
+    if (isBlockedClientCountry(job.client_country) || !isClientHireRateEligible(job, { strictEnriched: hasRealClientRecord })) {
       const reason = `Client blocked or ineligible: country=${job.client_country}, verified=${job.client_payment_verified}, hireRate=${job.client_hire_rate}% (posted=${job.client_total_posted}, hires=${job.client_total_hires})`;
       recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_low_hire_rate', null, reason);
       return { ok: false, status: 'skipped_low_hire_rate', job_id: job.job_id, reason };
     }
 
-    const avgHourly = Number(detJob?.client?.avg_hourly_rate || 0);
-    if (avgHourly > 0 && avgHourly < 15 && Number(detJob?.client?.paid_hours || 0) >= 3) {
+    const avgHourly = Number(detJob?.client?.avg_hourly_rate || mcpClientRecord?.avg_hourly_rate || 0);
+    const paidHours = Number(detJob?.client?.paid_hours || mcpClientRecord?.hours_billed || mcpClientRecord?.total_hours || 0);
+    if (avgHourly > 0 && avgHourly < 15 && (paidHours >= 3 || (paidHours === 0 && Boolean(mcpClientRecord?.avg_hourly_rate)))) {
       const reason = `Client avg hourly rate paid is $${avgHourly}/hr (< $15/hr minimum)`;
       recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_low_hire_rate', null, reason);
       return { ok: false, status: 'skipped_low_hire_rate', job_id: job.job_id, reason };
@@ -980,7 +995,7 @@ async function runAutoProposerCycle(maxPerCycle = 3) {
           WHERE status IN (${terminalStatusList})
         )
       ORDER BY posted_at DESC, sniper_score DESC
-      LIMIT 10
+      LIMIT 100
     `).all();
 
     const results = [];
@@ -1040,16 +1055,13 @@ function inferClientDeliverable(job) {
 }
 
 function buildRyanCoverLetter(job, shareUrl) {
+  const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
   return [
-    `☺️ Recorded a quick 35s Loom specifically for your project showing how I would handle this:`,
-    `👉 ${shareUrl}`,
-    ``,
-    `I've done this exact style of project before. I've built similar automations, so I can help you get this built and running smoothly.`,
-    ``,
-    `P.S. I've never had a bad review and only five stars on Upwork. So you're in safe hands.`,
-    ``,
-    `Speak soon,`,
-    `Sametcan`
+    'I made you a loom video',
+    '',
+    loomUrl,
+    '',
+    'I can 100% help you with this'
   ].join('\n');
 }
 
