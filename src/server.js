@@ -1666,7 +1666,7 @@ app.get(['/share/:jobId', '/loom/:jobId', '/l/:jobId'], async (req, res) => {
   const protocol = req.headers['x-forwarded-proto'] || (req.headers['cf-connecting-ip'] ? 'https' : req.protocol) || 'https';
   const baseUrl = `${protocol}://${req.get('host')}`;
   const rawTitle = vInfo.title ? vInfo.title : 'Quick Video for Your Project';
-  const rawDesc = '35 sec video recorded by Sametcan Koksoy (Top Rated · 100% Job Success) · Click to watch';
+  const rawDesc = 'Sametcan Koksoy (Top Rated · 100% Job Success) · Click to watch';
   const videoVer = getVideoCacheVersion(vInfo);
   const thumbUrl = `${baseUrl}/thumbnails/${req.params.jobId}.jpg`;
   const videoUrl = `${baseUrl}/videos/${req.params.jobId}.mp4?v=${videoVer}`;
