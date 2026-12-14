@@ -38,7 +38,7 @@ CRITERIA:
 - If there is any doubt, off-stack requirement, micromanaging checklist, or questionnaire in the text, return fit: false.
 
 Reply STRICTLY with a single valid JSON object, no markdown, no other text:
-{"fit": true or false, "confidence": 0-100, "reason": "concise explanation evaluating the full description", "hook": "if fit is true, write 1-2 concise, natural sentences directly referencing the client's specific target site, tool, or goal and how Sametcan will build it (no greetings, no fluff, no emojis, max 35 words). If fit is false, empty string."}`;
+{"fit": true or false, "confidence": 0-100, "reason": "concise explanation evaluating the full description", "hook": "if fit is true, write 1 short, punchy sentence (max 18 words, no greetings, no fluff, no emojis) naming the client's specific target site/tool and how Sametcan will build it. If fit is false, empty string."}`;
 
 async function evaluateJobFitWithAI(job, timeoutMs = 15000) {
   if (!job || !job.title) {
