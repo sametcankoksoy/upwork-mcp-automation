@@ -110,7 +110,7 @@ class UpworkMcpRateLimiter {
     if (toolName === 'upwork__manage_proposals') {
       return 'proposal';
     }
-    if (toolName === 'upwork__list_accounts' || toolName === 'upwork__get_freelancer_dashboard') {
+    if (toolName === 'upwork__list_accounts' || toolName === 'upwork__get_freelancer_dashboard' || toolName === 'upwork__list_freelancer_proposals') {
       return 'read';
     }
     if (/search|find/i.test(toolName)) return 'search';

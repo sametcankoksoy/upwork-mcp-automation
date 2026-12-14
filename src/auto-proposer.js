@@ -702,6 +702,7 @@ async function submitAutoProposalForJob(job, options = {}) {
       recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_ai_eval_rejected', null, reason);
       return { ok: false, status: 'skipped_ai_eval_rejected', job_id: job.job_id, reason };
     }
+    var customHook = aiFit.hook || '';
     console.log(`[Auto-Proposer] AI Layer APPROVED job ${job.job_id} (${aiFit.confidence}%): ${aiFit.reason}`);
   }
 
@@ -735,7 +736,7 @@ async function submitAutoProposalForJob(job, options = {}) {
   }
 
   const numericJobRef = formatUpworkJobRef(job.job_id);
-  const coverLetter = buildRyanCoverLetter(job, shareUrl);
+  const coverLetter = buildRyanCoverLetter(job, shareUrl, typeof customHook !== 'undefined' ? customHook : '');
 
   const createParams = {
     job_reference: numericJobRef,
@@ -1054,8 +1055,19 @@ function inferClientDeliverable(job) {
   return 'systems';
 }
 
-function buildRyanCoverLetter(job, shareUrl) {
+function buildRyanCoverLetter(job, shareUrl, customHook = '') {
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
+  const hook = String(customHook || '').trim();
+  if (hook) {
+    return [
+      hook,
+      '',
+      'I made you a quick Loom video:',
+      loomUrl,
+      '',
+      'I can 100% help you with this.'
+    ].join('\n');
+  }
   return [
     'I made you a loom video',
     '',
