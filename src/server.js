@@ -981,18 +981,22 @@ function formatClientDetailedSummary(job) {
   ].join('\n');
 }
 
-setProposalNotificationHandler(async ({ job, shareUrl, chargedAmount, connectsCost }) => {
+setProposalNotificationHandler(async ({ job, coverLetter, shareUrl, chargedAmount, connectsCost }) => {
   const cleanId = String(job?.job_id || '').trim().replace(/^~?02/, '');
   const rateLabel = (job?.job_type || '').toLowerCase() === 'hourly' ? `$${chargedAmount}/hr` : `$${chargedAmount}`;
   const upworkUrl = `https://www.upwork.com/jobs/~02${cleanId}`;
   const clientBlock = formatClientDetailedSummary(job);
   const connectsLabel = formatConnectsWithUsd(connectsCost);
+  const proposalBlock = coverLetter
+    ? `\n\n📝 <b>Gönderilen Proposal:</b>\n<code>${escapeTgHtml(String(coverLetter).slice(0, 1200))}</code>`
+    : '';
 
   const text = `🔥 <b>New Proposal Submitted!</b>\n\n` +
     `📌 <b>Job:</b> <a href="${upworkUrl}">${escapeTgHtml(job?.title || 'Upwork Job')}</a>\n` +
     `💰 <b>Rate:</b> ${rateLabel} | <b>Connects:</b> ${connectsLabel} (Boost: 0)\n\n` +
     `📋 <b>Client Profile &amp; Spending Details:</b>\n` +
-    `${clientBlock}\n\n` +
+    `${clientBlock}` +
+    `${proposalBlock}\n\n` +
     `👉 <a href="${shareUrl}">Click here to watch video</a>`;
 
   const inlineKeyboard = {

@@ -922,7 +922,7 @@ async function submitAutoProposalForJob(job, options = {}) {
 
     if (status === 'submitted') {
       if (onProposalSubmitted) {
-        Promise.resolve(onProposalSubmitted({ job, shareUrl, chargedAmount, connectsCost, confirmRes })).catch(() => {});
+        Promise.resolve(onProposalSubmitted({ job, coverLetter, shareUrl, chargedAmount, connectsCost, confirmRes })).catch(() => {});
       }
       ensureVideoGenerated(job.job_id, false)
         .then(r => console.log(`[Auto-Proposer] Background video render completed for ${job.job_id} (generatedNow=${r.generatedNow})`))
