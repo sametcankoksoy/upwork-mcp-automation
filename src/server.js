@@ -1766,6 +1766,17 @@ if (require.main === module) {
             const token = await getValidAccessToken();
             if (token) {
               const res = await runUpworkMcpRadarCycle();
+              const targetLabel = Array.isArray(res?.targets) ? res.targets.join(' | ') : (res?.target || 'Radar');
+              if (res?.ok) {
+                sendTelegramMessage(
+                  `📡 <b>Radar Ping</b> · <code>${escapeTgHtml(targetLabel)}</code>\n` +
+                  `• <b>${res.totalReturned || 0}</b> iş tarandı (<b>${res.newJobsFound || 0} yeni</b>, ${res.jobsUpdated || 0} güncel)`
+                ).catch(() => {});
+              } else if (res?.error) {
+                sendTelegramMessage(
+                  `⚠️ <b>Radar Ping Hata</b> · <code>${escapeTgHtml(String(res.error).slice(0, 140))}</code>`
+                ).catch(() => {});
+              }
               if (res?.newJobsFound > 0) {
                 runAutoProposerCycle(3).catch(err => console.error('[Auto-Proposer] Trigger error:', err));
               }
