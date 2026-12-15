@@ -320,21 +320,20 @@ function isClientGeoAndHistoryEligible(job, { strictEnriched = false } = {}) {
   if (!isWesternClientCountry(country)) return false;
 
   const verified = Boolean(job?.client_payment_verified);
-  // User mandate: STRICTLY REQUIRE PAYMENT VERIFIED (both first-time and established clients)
-  if (!verified) return false;
-
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const spent = Number(job?.client_total_spent || 0);
   const hires = Number(job?.client_total_hires || 0);
 
   // 1. BRAND NEW FIRST-TIME CLIENTS (posted <= 1):
-  // Eligible conversion opportunity IF payment verified
+  // User mandate: Western country + first post is eligible EVEN IF payment is unverified!
   if (posted <= 1) {
     return true;
   }
 
   // 2. ESTABLISHED CLIENTS (posted >= 2):
+  // Established clients MUST have payment verified
+  if (!verified) return false;
   // Before action:'get' enrichment, Upwork search results omit real total_hires (returning only total_reviews).
   // Reject obvious zero-spend ghost posters immediately, but let spending clients proceed to action:'get'
   // where real hire_rate_percent and jobs_with_hires are verified strictly!

@@ -129,7 +129,6 @@ function isTamSametlikJob(job) {
   if (!job || !job.job_id) return false;
   if (isBlockedClientCountry(job.client_country)) return false;
   if (!isWesternClientCountry(job.client_country)) return false;
-  if (!job.client_payment_verified) return false;
   if (isConsultingOrNonBuildJob(job)) return false;
   if (!isClientGeoAndHistoryEligible(job)) return false;
   if (isOverlyComplicatedOrQuestionJob(job).rejected) return false;
@@ -328,18 +327,18 @@ function isConsultingOrNonBuildJob(job) {
 
 function isClientHireRateEligible(job, { strictEnriched = false } = {}) {
   const verified = Boolean(job?.client_payment_verified);
-  // User mandate: Must be payment verified
-  if (!verified) return false;
-
   const posted = Number(job?.client_total_posted || 0);
   const hireRate = Number(job?.client_hire_rate || 0);
   const hires = Number(job?.client_total_hires || 0);
   const spent = Number(job?.client_total_spent || 0);
 
-  // 1. First-time clients (posted <= 1) are eligible conversion opportunities IF payment verified!
+  // 1. First-time clients (posted <= 1) in Western countries are eligible EVEN IF payment is unverified!
   if (posted <= 1) {
     return isClientGeoAndHistoryEligible(job, { strictEnriched });
   }
+
+  // Established clients (posted >= 2) MUST be payment verified
+  if (!verified) return false;
 
   // Pre-enrichment (from search summary): Upwork search omits real total_hires (returning only reviews).
   // Reject obvious zero-spend ghost posters immediately, but allow spending clients through to action:'get'
@@ -992,7 +991,7 @@ async function runAutoProposerCycle(maxPerCycle = 3) {
       SELECT * FROM jobs
       WHERE job_status = 'open'
         AND is_ghost_job = 0
-        AND client_payment_verified = 1
+        AND (client_payment_verified = 1 OR client_total_posted <= 1)
         AND datetime(posted_at) >= datetime('now', '-30 minutes')
         AND (current_proposals_tier LIKE '%less than 5%' OR current_proposals_tier LIKE '%fewer than 5%' OR current_proposals_tier LIKE '%5 to 10%' OR current_proposals_numeric <= 10)
         AND job_id NOT IN (
