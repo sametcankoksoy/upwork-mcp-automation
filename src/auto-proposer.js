@@ -1067,7 +1067,7 @@ function buildRyanCoverLetter(job, shareUrl, customHook = '') {
       hook,
       '',
       'I made you a quick Loom video:',
-      loomUrl,
+      `👉 ${loomUrl}`,
       '',
       'I can 100% help you with this.'
     ].join('\n');
@@ -1075,7 +1075,7 @@ function buildRyanCoverLetter(job, shareUrl, customHook = '') {
   return [
     'I made you a loom video',
     '',
-    loomUrl,
+    `👉 ${loomUrl}`,
     '',
     'I can 100% help you with this'
   ].join('\n');
