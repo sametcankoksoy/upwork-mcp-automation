@@ -38,8 +38,7 @@ const TERMINAL_PROPOSAL_STATUSES = new Set([
   'skipped_already_hired',
   'skipped_consulting_or_non_dev',
   'skipped_low_hire_rate',
-  'error_screening_answers',
-  'error_confirm'
+  'error_screening_answers'
 ]);
 
 // Detect overly pedantic, question-heavy, micromanaged jobs ("inciğini cinciğini arayan / soru soranlar")
@@ -881,14 +880,12 @@ async function submitAutoProposalForJob(job, options = {}) {
       }
     } catch (firstConfirmErr) {
       const errMsg = String(firstConfirmErr?.message || '');
-      // Per Upwork MCP guidance: NEVER blindly retry confirm_preview on UNEXPECTED_ERROR (risks cooldown escalation / double connects).
-      // Only retry if the preview token genuinely expired.
-      const isExpiredPreview = /expir|stale/i.test(errMsg);
-      if (!isExpiredPreview) {
+      const isRetryableConfirmErr = /expir|stale|UNEXPECTED_ERROR/i.test(errMsg);
+      if (!isRetryableConfirmErr) {
         throw firstConfirmErr;
       }
-      console.warn(`[Auto-Proposer] Preview ${previewRes.preview_id} expired (${errMsg}); recreating preview...`);
-      await new Promise(r => setTimeout(r, 1500));
+      console.warn(`[Auto-Proposer] Confirm failed (${errMsg}); waiting 3s and recreating preview...`);
+      await new Promise(r => setTimeout(r, 3000));
       previewRes = await callUpworkMcpWithRetry(
         'upwork__manage_proposals',
         {
