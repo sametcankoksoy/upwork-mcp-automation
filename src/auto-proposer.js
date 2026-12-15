@@ -870,7 +870,10 @@ async function submitAutoProposalForJob(job, options = {}) {
     accessToken
   );
 
-  // Confirm & submit IMMEDIATELY (~2s) to secure #1 spot, then render custom video in background
+  // Pause 6s before confirm_preview to avoid Upwork anti-burst / UNEXPECTED_ERROR right after preview creation
+  await new Promise(r => setTimeout(r, 6000));
+
+  // Confirm & submit (~6s) to secure #1 spot without triggering burst errors, then render custom video in background
   try {
     let confirmRes;
     try {
