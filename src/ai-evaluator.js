@@ -36,7 +36,7 @@ CRITERIA:
 - If there is any off-stack requirement (WordPress, Wix, Mobile, Game Dev, SEO), micromanaging checklist, or questionnaire in the text, return fit: false.
 
 Reply STRICTLY with a single valid JSON object, no markdown, no other text:
-{"fit": true or false, "confidence": 0-100, "reason": "concise explanation evaluating the full description", "hook": "if fit is true, write 1 short, punchy sentence (max 18 words, no greetings, no fluff, no emojis) naming the client's specific target site/tool and how Sametcan will build it. If fit is false, empty string."}`;
+{"fit": true or false, "confidence": 0-100, "reason": "concise explanation evaluating the full description", "hook": "if fit is true, write 1 short, casual human sentence (max 16 words, no greetings, no emojis, NEVER use AI words like reliable, robust, seamless, leverage, tailored, structured) mentioning the client's site/tool like a real dev texting a client (e.g. 'Just checked your Zillow post — I've built Playwright scrapers that get past Cloudflare into Postgres.'). If fit is false, empty string."}`;
 
 async function evaluateJobFitWithAI(job, timeoutMs = 15000) {
   if (!job || !job.title) {
