@@ -304,7 +304,10 @@ const RADAR_TARGETS = [
   { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Web, Mobile & Software Dev' },
 
   // 2. Unified high-signal query: Scraping, Browser Automation, AI Agents, Chatbots & Full-Stack
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR playwright OR puppeteer OR selenium OR "browser automation" OR "ai agent" OR chatbot OR "full-stack" OR fastapi OR nextjs', sort: 'recency', limit: 10 }, label: 'Unified: Scraping + Automation + AI + FullStack' }
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR playwright OR puppeteer OR selenium OR "browser automation" OR "ai agent" OR chatbot OR "full-stack" OR fastapi OR nextjs', sort: 'recency', limit: 10 }, label: 'Unified: Scraping + Automation + AI + FullStack' },
+
+  // 3. Upwork Best Matches
+  { action: 'smart_search', params: { mode: 'best_match', limit: 10 }, label: 'Best Matches' }
 ];
 let currentRadarTargetIndex = 0;
 
