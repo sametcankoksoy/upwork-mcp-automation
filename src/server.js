@@ -1755,7 +1755,7 @@ if (require.main === module) {
     // Safe Upwork MCP Radar loop: enforces >= 3 minute interval, respects daily quotas and mcp_freeze_until cooldown windows.
     function scheduleNextUpworkMcpRadar(delayMs = 5000) {
       setTimeout(async () => {
-        const intervalMs = Math.max(30 * 60 * 1000, Number(getSetting('mcp_radar_interval_ms') || 30 * 60 * 1000));
+        const intervalMs = Math.max(10 * 60 * 1000, Number(getSetting('mcp_radar_interval_ms') || 10 * 60 * 1000));
         let nextDelay = intervalMs;
         try {
           const freezeUntil = Number(getSetting('mcp_freeze_until') || 0);
