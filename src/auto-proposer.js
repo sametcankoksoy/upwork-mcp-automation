@@ -1061,7 +1061,7 @@ function inferClientDeliverable(job) {
 function buildRyanCoverLetter(job, shareUrl) {
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
   return [
-    'Real human here 😂 I made you a quick Loom video:',
+    'Real human here 😂 and I made you a Loom video',
     `👉 ${loomUrl}`,
     '',
     'I can 100% help you with this'
