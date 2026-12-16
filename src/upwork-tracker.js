@@ -303,20 +303,8 @@ const RADAR_TARGETS = [
   // 1. All latest jobs across ALL 12 subcategories in Web, Mobile & Software Dev
   { action: 'search', params: { category: DEV_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Web, Mobile & Software Dev' },
 
-  // 2. Browser Automation, Playwright, Puppeteer & Selenium across ALL 12 Dev subcategories
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"browser automation" OR "web automation" OR playwright OR puppeteer OR selenium', sort: 'recency', limit: 10 }, label: 'Dev: Browser Automation & Playwright' },
-
-  // 3. All latest jobs across ALL 4 subcategories in Data Science & Analytics
-  { action: 'search', params: { category: DS_CATEGORY, sort: 'recency', limit: 10 }, label: 'All - Data Science & Analytics' },
-
-  // 4. Web Scraping, Crawlers, Bots & Anti-Bot across ALL 12 Dev subcategories
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR "data extraction" OR "browser bot" OR "anti-bot"', sort: 'recency', limit: 10 }, label: 'Dev: Web Scraping & Bots' },
-
-  // 5. High-density Scripts & Utilities subcategory
-  { action: 'search', params: { category: DEV_CATEGORY, subcategory: 'Scripts & Utilities', sort: 'recency', limit: 10 }, label: 'Subcat: Scripts & Utilities' },
-
-  // 6. Data Extraction, Scraping & ETL across ALL 4 Data Science subcategories
-  { action: 'search', params: { category: DS_CATEGORY, query: '"data extraction" OR scraper OR scraping OR "web scraping" OR etl OR crawler', sort: 'recency', limit: 10 }, label: 'DS: Extraction & ETL Scraping' }
+  // 2. Unified high-signal query: Scraping, Browser Automation, AI Agents, Chatbots & Full-Stack
+  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR playwright OR puppeteer OR selenium OR "browser automation" OR "ai agent" OR chatbot OR "full-stack" OR fastapi OR nextjs', sort: 'recency', limit: 10 }, label: 'Unified: Scraping + Automation + AI + FullStack' }
 ];
 let currentRadarTargetIndex = 0;
 
