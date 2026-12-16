@@ -1058,23 +1058,12 @@ function inferClientDeliverable(job) {
   return 'systems';
 }
 
-function buildRyanCoverLetter(job, shareUrl, customHook = '') {
+function buildRyanCoverLetter(job, shareUrl) {
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
-  const hook = String(customHook || '').trim();
-  if (hook) {
-    return [
-      hook,
-      '',
-      'I made you a quick Loom video:',
-      `👉 ${loomUrl}`,
-      '',
-      'I can 100% help you with this.'
-    ].join('\n');
-  }
   return [
     'I made you a loom video',
     '',
-    `👉 ${loomUrl}`,
+    loomUrl,
     '',
     'I can 100% help you with this'
   ].join('\n');
