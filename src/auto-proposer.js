@@ -163,21 +163,7 @@ function isTamSametlikJob(job) {
     if (job.budget > 0 && job.budget < 200) return false;
   }
 
-  // USER MANDATE: Browser Automation & Web Scraping + Chatbot, AI Integration & Full-Stack Development!
-  // (While still strictly excluding WordPress/Wix/Shopify/CMS, Game Dev, Native Mobile, SEO, VA, Lead Lists)
-  const isBrowserAutomationJob = /\b(browser automation|web automation|playwright|puppeteer|selenium|seleniumbase|scrapy|beautifulsoup|cheerio)\b/i.test(text)
-    || (/\b(scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|data extraction|extract data|extracting data)\b/i.test(text)
-        && /\b(browser|web|site|website|python|node|script|bot|bypass|cloudflare|turnstile|anti[- ]bot|stealth|html|dom|etl)\b/i.test(text))
-    || /\b(browser bot|web bot|browser script|auto[- ]login|auto[- ]clicker|form fill(?:er|ing)?|automated browser|headless (?:chrome|browser)|dom automation)\b/i.test(text)
-    || (/\b(bot|automation|automate|script)\b/i.test(text) && /\b(browser|webpage|website|html|dom|navigate|click|headless)\b/i.test(text));
-
-  const isAiOrChatbotJob = /\b(ai developer|ai engineer|ai[- ]powered|ai[- ]driven|ai[- ]based|ai solution|ai solutions|ai system|ai systems|ai tool|ai tools|ai receptionist|voice ai|custom crm|ai agent|ai agents|agentic|\bmcp\b|chatbot|chatbots|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|conversational ai|ai integration|integrate ai|llm|openai|claude|anthropic|gemini|langchain|langgraph|\brag\b|vector db|pinecone|supabase|n8n|make\.com|zapier|ai automation|workflow automation)\b/i.test(text);
-
-  const isFullStackJob = /\b(full[- ]stack|fullstack|next\.?js|react\.?js|\breact\b|node\.?js|express\.?js|typescript|fastapi|django|flask|postgresql|postgres|supabase|saas|mvp|web app|web application|rest api|backend developer|frontend developer)\b/i.test(text);
-
-  if (!isBrowserAutomationJob && !isAiOrChatbotJob && !isFullStackJob) {
-    return false;
-  }
+  // Let the AI Screener evaluate technical fit without a rigid positive-keyword gate
 
   return true;
 }
