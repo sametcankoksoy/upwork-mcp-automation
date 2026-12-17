@@ -353,10 +353,8 @@ function isJobEligibleForAutoProposal(job, options = {}) {
   if (!options.force && isConsultingOrNonBuildJob(job)) return false;
   if (!options.force && !isClientHireRateEligible(job)) return false;
 
-  // Night shift proposal scheduling: strictly active between 00:00 and 06:00 Turkey time
-  // Strictly enforce daily limit (max 5 proposals/day) and 100% exact match
+  // Strictly enforce daily limit (max 5 proposals/day) and 100% exact match (24/7 active)
   if (!options.force) {
-    if (!isAutoProposalWindowActive()) return false;
     const maxDaily = Number(getSetting('daily_proposal_limit') ?? 5);
     const dailyCount = getDailySubmittedCount();
     if (dailyCount >= maxDaily) return false;
