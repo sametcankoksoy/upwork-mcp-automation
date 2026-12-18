@@ -163,11 +163,7 @@ function isTamSametlikJob(job) {
     if (job.budget > 0 && job.budget < 200) return false;
   }
 
-  // Strictly ONLY Playwright, Browser Automation & Web Scraping jobs
-  const isPlaywrightOrScrapingJob = /\b(playwright|puppeteer|selenium|seleniumbase|browser automation|web automation|web scraping|web scraper|scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|scrapy|beautifulsoup|cheerio|data extraction|extract data|extracting data|anti[- ]bot|cloudflare|turnstile|captcha|stealth|headless (?:chrome|browser))\b/i.test(text);
-  if (!isPlaywrightOrScrapingJob) {
-    return false;
-  }
+  // Let the AI Screener evaluate technical fit for all eligible jobs (Playwright/Scraping + Best Matches)
 
   return true;
 }
