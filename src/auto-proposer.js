@@ -156,12 +156,7 @@ function isTamSametlikJob(job) {
   if (propsNum > 10 || !isUnder10Tier) return false;
 
   // Enforce solid rate (Hourly >= $30 or Fixed >= $200)
-  const isHourly = (job.job_type || '').toLowerCase() === 'hourly';
-  if (isHourly) {
-    if (job.hourly_max > 0 && job.hourly_max < 30) return false;
-  } else {
-    if (job.budget > 0 && job.budget < 200) return false;
-  }
+  // Price/budget floor removed per user mandate (allow cheap & unspecified-budget jobs from Western clients)
 
   // Let the AI Screener evaluate technical fit for all eligible jobs (Playwright/Scraping + Best Matches)
 
@@ -379,12 +374,7 @@ function isJobEligibleForAutoProposal(job, options = {}) {
     if (minsSincePosted > maxMins) return false;
   }
 
-  const isHourly = (job.job_type || '').toLowerCase() === 'hourly';
-  if (isHourly) {
-    if (job.hourly_max > 0 && job.hourly_max < 30) return false;
-  } else {
-    if (job.budget > 0 && job.budget < 200) return false;
-  }
+  // Price/budget floor removed per user mandate (allow cheap & unspecified-budget jobs from Western clients)
 
   const existingProp = db.prepare('SELECT status FROM auto_proposals WHERE job_id = ?').get(job.job_id);
   if (existingProp && TERMINAL_PROPOSAL_STATUSES.has(existingProp.status)) return false;
