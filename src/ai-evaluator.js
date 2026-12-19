@@ -18,9 +18,8 @@ ABOUT SAMETCAN KOKSOY'S CORE STACK (ALL 3 PILLARS ACCEPTED):
 
 STRICT REJECTIONS - ZERO TOLERANCE (REJECT WITH fit: false):
 1. MICROMANAGED, OVERLY COMPLICATED OR QUESTION-HEAVY CLIENTS (CRITICAL USER MANDATE):
-   - Reject clients who write excessively long, tedious, micromanaged essays detailing dozens of micro-rules ("inciğini cinciğini en ince detayına kadar bakan, lafı çok uzatanlar").
-   - Reject clients asking interview/exam/screening questions in the post (e.g. "How would you do X?", "What tools would you use and why?", "Answer these questions", "Explain your exact methodology step by step", secret code words like "start proposal with apple").
-   - ONLY APPROVE jobs from clients who are clear, concise, and direct.
+   - EXCEPTION FOR WEB SCRAPING / BROWSER AUTOMATION: If the job is a genuine Web Scraping, Data Extraction, Playwright, Puppeteer, Selenium, or Browser Automation job, DO NOT reject it just for having screening questions or long descriptions — APPROVE IT (our system answers screening questions with the Loom link).
+   - For all OTHER jobs: Reject clients who write excessively long, tedious, micromanaged essays or ask interview/exam/screening questions in the post.
 
 2. OFF-STACK PLATFORMS & NON-DEV ROLES:
    - CMS / E-Commerce Platforms: WordPress, WooCommerce, Elementor, Divi, Wix, Squarespace, Webflow, Shopify themes/apps, Drupal, Magento.
