@@ -55,7 +55,7 @@ ${desc}`;
   try {
     const { stdout } = await execFileAsync(
       'agy',
-      ['--model', 'Gemini 4 Hydrogen (Low)', '--disable-slash-commands', '-p', prompt],
+      ['--model', 'Gemini Hydrogen (Low)', '--disable-slash-commands', '-p', prompt],
       { timeout: timeoutMs, maxBuffer: 1024 * 512 }
     );
 
