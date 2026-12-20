@@ -1770,16 +1770,8 @@ if (require.main === module) {
             const token = await getValidAccessToken();
             if (token) {
               const res = await runUpworkMcpRadarCycle();
-              const targetLabel = Array.isArray(res?.targets) ? res.targets.join(' | ') : (res?.target || 'Radar');
-              if (res?.ok) {
-                sendTelegramMessage(
-                  `📡 <b>Radar Ping</b> · <code>${escapeTgHtml(targetLabel)}</code>\n` +
-                  `• <b>${res.totalReturned || 0}</b> iş tarandı (<b>${res.newJobsFound || 0} yeni</b>, ${res.jobsUpdated || 0} güncel)`
-                ).catch(() => {});
-              } else if (res?.error) {
-                sendTelegramMessage(
-                  `⚠️ <b>Radar Ping Hata</b> · <code>${escapeTgHtml(String(res.error).slice(0, 140))}</code>`
-                ).catch(() => {});
+              if (res?.error) {
+                console.error('[upwork-mcp-radar] Cycle error:', res.error);
               }
               if (res?.newJobsFound > 0) {
                 runAutoProposerCycle(3).catch(err => console.error('[Auto-Proposer] Trigger error:', err));
@@ -1794,6 +1786,45 @@ if (require.main === module) {
     }
 
     scheduleNextUpworkMcpRadar(5000);
+
+    // Hourly Telegram summary: jobs found + proposals submitted/rejected with reasons
+    setInterval(() => {
+      try {
+        const newJobsCnt = db.prepare(
+          "SELECT count(1) as cnt FROM jobs WHERE created_at >= datetime('now', '-1 hour')"
+        ).get()?.cnt || 0;
+        const props = db.prepare(
+          "SELECT job_title, status, details FROM auto_proposals WHERE created_at >= datetime('now', '-1 hour') ORDER BY created_at DESC LIMIT 15"
+        ).all();
+
+        const submitted = props.filter(p => p.status === 'submitted');
+        const skipped = props.filter(p => p.status !== 'submitted');
+
+        const lines = [
+          `📊 <b>Saatlik Özet</b>`,
+          `• Son 1 saatte bulunan yeni ilan: <b>${newJobsCnt}</b>`,
+          `• Başvurulan: <b>${submitted.length}</b> | Elenen: <b>${skipped.length}</b>`
+        ];
+
+        if (submitted.length > 0) {
+          lines.push('', '✅ <b>Başvurulanlar:</b>');
+          for (const s of submitted) {
+            lines.push(`• ${escapeTgHtml(String(s.job_title || '').slice(0, 70))}`);
+          }
+        }
+        if (skipped.length > 0) {
+          lines.push('', '❌ <b>Elenenler / Başvurulmayanlar:</b>');
+          for (const s of skipped) {
+            const reason = String(s.details || s.status || '').slice(0, 90);
+            lines.push(`• <b>${escapeTgHtml(String(s.job_title || '').slice(0, 55))}</b> — <code>${escapeTgHtml(s.status)}</code>${reason ? ` (${escapeTgHtml(reason)})` : ''}`);
+          }
+        }
+
+        sendTelegramMessage(lines.join('\n')).catch(() => {});
+      } catch (err) {
+        console.error('[Hourly-Summary] Error:', err.message);
+      }
+    }, 60 * 60 * 1000);
 
     // Cooldown Freeze Wake-Up Watcher: automatically unfreezes after mcp_freeze_until, resumes 5-min radar + auto-proposer, and sends Telegram status report
     let freezeWakeupRunning = false;
