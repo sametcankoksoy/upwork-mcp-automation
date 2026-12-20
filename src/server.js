@@ -1791,7 +1791,7 @@ if (require.main === module) {
     setInterval(() => {
       try {
         const newJobsCnt = db.prepare(
-          "SELECT count(1) as cnt FROM jobs WHERE created_at >= datetime('now', '-1 hour')"
+          "SELECT count(1) as cnt FROM jobs WHERE first_seen_at >= datetime('now', '-1 hour')"
         ).get()?.cnt || 0;
         const props = db.prepare(
           "SELECT job_title, status, details FROM auto_proposals WHERE created_at >= datetime('now', '-1 hour') ORDER BY created_at DESC LIMIT 15"
