@@ -347,8 +347,7 @@ function isClientGeoAndHistoryEligible(job, { strictEnriched = false } = {}) {
   // - 3+ jobs posted and hire rate < 50% -> REJECT
   // - 10+ jobs posted and hire rate < 60% -> REJECT
   if (posted >= 2 && hires === 0) return false;
-  if (posted >= 3 && hireRate < 50) return false;
-  if (posted >= 10 && hireRate < 60) return false;
+  if (posted >= 3 && hireRate < 30) return false;
 
   return spent > 0 || hires >= 1;
 }
