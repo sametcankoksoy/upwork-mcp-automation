@@ -332,24 +332,9 @@ function isClientGeoAndHistoryEligible(job, { strictEnriched = false } = {}) {
   }
 
   // 2. ESTABLISHED CLIENTS (posted >= 2):
-  // Established clients MUST have payment verified
+  // Established clients MUST have payment verified; allow regardless of hire rate per user mandate
   if (!verified) return false;
-  // Before action:'get' enrichment, Upwork search results omit real total_hires (returning only total_reviews).
-  // Reject obvious zero-spend ghost posters immediately, but let spending clients proceed to action:'get'
-  // where real hire_rate_percent and jobs_with_hires are verified strictly!
-  if (!strictEnriched) {
-    if (posted >= 2 && hires === 0 && spent === 0) return false;
-    return spent > 0 || hires >= 1;
-  }
-
-  // STRICT REJECTION FOR GHOST POSTERS (using verified client_record from action:'get'):
-  // - 2+ jobs posted and 0 hires -> REJECT
-  // - 3+ jobs posted and hire rate < 50% -> REJECT
-  // - 10+ jobs posted and hire rate < 60% -> REJECT
-  if (posted >= 2 && hires === 0) return false;
-  if (posted >= 3 && hireRate < 30) return false;
-
-  return spent > 0 || hires >= 1;
+  return true;
 }
 
 const LEAD_ENRICHMENT_RE = /\b(lead enrichment|enrich lead|enrich leads|enrich records|record enrichment|b2b leads?|lead list|email list|contact list|cold email|apollo\.io|clay\.com|clayagent|linkedin leads?|yellow pages|skip[- ]trace|skip[- ]tracing|people search|truepeoplesearch|extract contact information|email (?:address )?extraction|extract emails?|extract email addresses?|email scraper|scraping emails?)\b/i;
