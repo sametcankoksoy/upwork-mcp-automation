@@ -213,9 +213,10 @@ function formatUpworkJobRef(jobId) {
 }
 
 const CORE_PORTFOLIO_PROJECT_IDS = [
-  '2078414807222501376', // AI Voice Agent (Vapi,Retell,Twillio)
-  '2070886087321853952', // YouTube Automation Pipeline
-  '1968675768626176000'  // AI Resume Assistant
+  '1984403731753754624',
+  '1935209980751908864',
+  '1931465756150665216',
+  '1947495759757623296'
 ];
 
 const CORE_CERTIFICATE_IDS = [
