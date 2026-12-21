@@ -10,7 +10,7 @@ const { Readable } = require('node:stream');
 const { execFile } = require('node:child_process');
 require('dotenv').config();
 
-const { db, upsertJobAndSnapshot, getSetting, setSetting } = require('./db');
+const { db, upsertJobAndSnapshot, getSetting, setSetting, isWesternClientCountry, isClientGeoAndHistoryEligible } = require('./db');
 const { getFullMarketAnalytics } = require('./analytics');
 const { runTrackerCycle, runUpworkMcpRadarCycle, UPWORK_MCP_URL, rateLimiter, UPWORK_LIMITS } = require('./upwork-tracker');
 const { getFlconsoleToken, setFlconsoleToken, runFlconsoleSyncCycle } = require('./flconsole-tracker');
@@ -1787,23 +1787,45 @@ if (require.main === module) {
 
     scheduleNextUpworkMcpRadar(5000);
 
-    // Hourly Telegram summary: jobs found + proposals submitted/rejected with reasons
+    // Hourly Telegram summary: jobs found + proposals submitted/rejected + pre-filter skip reasons
     setInterval(() => {
       try {
-        const newJobsCnt = db.prepare(
-          "SELECT count(1) as cnt FROM jobs WHERE first_seen_at >= datetime('now', '-1 hour')"
-        ).get()?.cnt || 0;
+        const recentJobs = db.prepare(
+          "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at FROM jobs WHERE first_seen_at >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
+        ).all();
         const props = db.prepare(
-          "SELECT job_title, status, details FROM auto_proposals WHERE created_at >= datetime('now', '-1 hour') ORDER BY created_at DESC LIMIT 15"
+          "SELECT job_id, job_title, status, details FROM auto_proposals WHERE created_at >= datetime('now', '-1 hour') ORDER BY created_at DESC"
         ).all();
 
+        const propByJobId = new Map(props.map(p => [p.job_id, p]));
         const submitted = props.filter(p => p.status === 'submitted');
-        const skipped = props.filter(p => p.status !== 'submitted');
+        const aiSkipped = props.filter(p => p.status !== 'submitted');
 
+        const preFilterSkipped = [];
+        for (const j of recentJobs) {
+          if (propByJobId.has(j.job_id)) continue;
+          const text = `${j.title || ''}\n${j.description || ''}`;
+          const isScraping = /\b(playwright|puppeteer|selenium|seleniumbase|browser automation|web automation|web scraping|web scraper|data scraping|scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|scrapy|beautifulsoup|cheerio|data extraction|extract data|extracting data|anti[- ]bot|cloudflare|turnstile|captcha|stealth|headless (?:chrome|browser))\b/i.test(text);
+          let reason = 'ön filtre';
+          if (!isScraping) {
+            reason = 'scraping/playwright değil';
+          } else if (!isWesternClientCountry(j.client_country)) {
+            reason = `ülke dışı (${j.client_country || '?'})`;
+          } else if (Number(j.current_proposals_numeric || 0) > 10) {
+            reason = `çok proposal (${j.current_proposals_tier})`;
+          } else if (!isClientGeoAndHistoryEligible(j)) {
+            reason = 'unverified / 2+ ilan';
+          } else if (j.posted_at && (Date.now() - new Date(j.posted_at).getTime()) / 60000 > 20) {
+            reason = '>20 dk eski';
+          }
+          preFilterSkipped.push({ title: j.title, reason });
+        }
+
+        const totalSkipped = aiSkipped.length + preFilterSkipped.length;
         const lines = [
           `📊 <b>Saatlik Özet</b>`,
-          `• Son 1 saatte bulunan yeni ilan: <b>${newJobsCnt}</b>`,
-          `• Başvurulan: <b>${submitted.length}</b> | Elenen: <b>${skipped.length}</b>`
+          `• Son 1 saatte bulunan yeni ilan: <b>${recentJobs.length}</b>`,
+          `• Başvurulan: <b>${submitted.length}</b> | Elenen: <b>${totalSkipped}</b>`
         ];
 
         if (submitted.length > 0) {
@@ -1812,11 +1834,14 @@ if (require.main === module) {
             lines.push(`• ${escapeTgHtml(String(s.job_title || '').slice(0, 70))}`);
           }
         }
-        if (skipped.length > 0) {
+        if (aiSkipped.length > 0 || preFilterSkipped.length > 0) {
           lines.push('', '❌ <b>Elenenler / Başvurulmayanlar:</b>');
-          for (const s of skipped) {
-            const reason = String(s.details || s.status || '').slice(0, 90);
-            lines.push(`• <b>${escapeTgHtml(String(s.job_title || '').slice(0, 55))}</b> — <code>${escapeTgHtml(s.status)}</code>${reason ? ` (${escapeTgHtml(reason)})` : ''}`);
+          for (const s of aiSkipped.slice(0, 10)) {
+            const reason = String(s.details || s.status || '').slice(0, 80);
+            lines.push(`• <b>${escapeTgHtml(String(s.job_title || '').slice(0, 50))}</b> — ${escapeTgHtml(s.status)}${reason ? ` (${escapeTgHtml(reason)})` : ''}`);
+          }
+          for (const s of preFilterSkipped.slice(0, 15)) {
+            lines.push(`• <b>${escapeTgHtml(String(s.title || '').slice(0, 50))}</b> — ${escapeTgHtml(s.reason)}`);
           }
         }
 

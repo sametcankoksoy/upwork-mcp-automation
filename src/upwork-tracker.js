@@ -300,8 +300,8 @@ const DEV_CATEGORY = 'Web, Mobile & Software Dev';
 const DS_CATEGORY = 'Data Science & Analytics';
 
 const RADAR_TARGETS = [
-  // 1. Focused query: Playwright, Browser Automation & Web Scraping
-  { action: 'search', params: { category: DEV_CATEGORY, query: '"web scraping" OR scraper OR scraping OR playwright OR puppeteer OR selenium OR "browser automation" OR crawler OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Playwright & Scraping' },
+  // 1. Focused query across ALL categories: Playwright, Browser Automation & Web Scraping
+  { action: 'search', params: { query: '"web scraping" OR scraper OR scraping OR playwright OR puppeteer OR selenium OR "browser automation" OR crawler OR "data extraction"', sort: 'recency', limit: 10 }, label: 'Playwright & Scraping' },
 
   // 2. Upwork Best Matches
   { action: 'smart_search', params: { mode: 'best_match', limit: 10 }, label: 'Best Matches' }
