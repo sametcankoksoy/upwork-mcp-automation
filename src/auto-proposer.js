@@ -1039,6 +1039,8 @@ function buildRyanCoverLetter(job, shareUrl) {
     'Real human here 😂 and I made you a Loom video',
     `👉 ${loomUrl}`,
     '',
+    "In my last project, I built a scraper for a dropshipping client that pulls ~400 products from their main distributor's site and syncs inventory and variants straight into their database.",
+    '',
     'I can 100% help you with this'
   ].join('\n');
 }
