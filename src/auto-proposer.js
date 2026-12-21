@@ -1034,6 +1034,18 @@ function inferClientDeliverable(job) {
 }
 
 function buildRyanCoverLetter(job, shareUrl) {
+  const testCount = db.prepare(
+    "SELECT count(1) as cnt FROM auto_proposals WHERE status = 'submitted' AND created_at >= '2026-12-21 03:20:00'"
+  ).get()?.cnt || 0;
+
+  if (testCount < 2) {
+    return [
+      "In my last project I built a scraper for a dropshipping client that pulls 400 products from their main distributor's site and syncs inventory and variants straight into their database.",
+      '',
+      'I can 100% help you with this'
+    ].join('\n');
+  }
+
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
   return [
     'Real human here 😂 and I made you a Loom video',
