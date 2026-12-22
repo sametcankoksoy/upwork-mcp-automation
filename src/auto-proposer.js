@@ -131,10 +131,9 @@ function isTamSametlikJob(job) {
   if (isConsultingOrNonBuildJob(job)) return false;
   if (!isClientGeoAndHistoryEligible(job)) return false;
   const text = `${job.title || ''}\n${job.description || ''}`;
-  const isScrapingOrBrowserJob = /\b(playwright|puppeteer|selenium|seleniumbase|browser automation|web automation|web scraping|web scraper|data scraping|scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|scrapy|beautifulsoup|cheerio|data extraction|extract data|extracting data|anti[- ]bot|cloudflare|turnstile|captcha|stealth|headless (?:chrome|browser))\b/i.test(text);
-  const isAutomationJob = /\b(workflow automation|business automation|process automation|python automation|node automation|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|automation script|custom script|bot developer|automate|automation)\b/i.test(text);
-  if (!isScrapingOrBrowserJob && !isAutomationJob) return false;
-  if (!isScrapingOrBrowserJob && isOverlyComplicatedOrQuestionJob(job).rejected) return false;
+  if (isOverlyComplicatedOrQuestionJob(job).rejected) return false;
+  const isTargetStackJob = /\b(python|fastapi|django|flask|automation|automate|workflow|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|conversational ai|openai|claude|anthropic|gemini|langchain|langgraph|\brag\b|web development|web developer|web app|web application|full[- ]stack|fullstack|react\.?js|\breact\b|next\.?js|node\.?js|express\.?js|typescript|javascript|postgresql|postgres|supabase|saas|mvp|backend|frontend|rest api|custom script|bot)\b/i.test(text);
+  if (!isTargetStackJob) return false;
   if (LEAD_ENRICHMENT_RE.test(text)) return false;
 
   // Reject pure CMS/SEO/Ads/Translation/Manual VA/Cold calling noise; let AI judge real engineering fit from full description
@@ -1036,24 +1035,10 @@ function inferClientDeliverable(job) {
 }
 
 function buildRyanCoverLetter(job, shareUrl) {
-  const testCount = db.prepare(
-    "SELECT count(1) as cnt FROM auto_proposals WHERE status = 'submitted' AND created_at >= '2026-12-21 03:20:00'"
-  ).get()?.cnt || 0;
-
-  if (testCount < 2) {
-    return [
-      "In my last project I built a scraper for a dropshipping client that pulls 400 products from their main distributor's site and syncs inventory and variants straight into their database.",
-      '',
-      'I can 100% help you with this'
-    ].join('\n');
-  }
-
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
   return [
     'Real human here 😂 and I made you a Loom video',
     `👉 ${loomUrl}`,
-    '',
-    "In my last project, I built a scraper for a dropshipping client that pulls ~400 products from their main distributor's site and syncs inventory and variants straight into their database.",
     '',
     'I can 100% help you with this'
   ].join('\n');
