@@ -1036,7 +1036,10 @@ function inferClientDeliverable(job) {
 
 function buildRyanCoverLetter(job, shareUrl, customHook = '') {
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
-  const question = String(customHook || '').trim().replace(/^real human here\s*😂?\s*/i, '');
+  const question = String(customHook || '')
+    .trim()
+    .replace(/^real human here\s*😂?\s*/i, '')
+    .replace(/^(?:quick\s+question|question)\s*[—–\-:,]*\s*/i, '');
   if (question && question.endsWith('?')) {
     return [
       `Real human here 😂 ${question}`,
