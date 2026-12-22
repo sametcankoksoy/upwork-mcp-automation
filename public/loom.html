@@ -121,85 +121,33 @@
       </a>
     </div>
 
-    <!-- 3. BOOKING CARD ("Book a quick Upwork call") -->
-    <div id="bookingCard" class="bg-white rounded-3xl p-6 sm:p-10 border border-gray-200/90 shadow-sm mt-4 text-center">
-      <!-- Avatar -->
-      <a href="https://www.upwork.com/freelancers/~01e3cadc4c04e077b1" target="_blank" rel="noopener" class="relative w-20 h-20 mx-auto block hover:opacity-95 transition">
-        <img src="/profile_pic.jpg" alt="Author Profile" class="w-20 h-20 rounded-full object-cover border-2 border-white shadow-md mx-auto" />
-        <!-- Top Rated Hexagon Badge on Avatar -->
-        <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 border-white shadow-md flex items-center justify-center overflow-hidden bg-white" title="Top Rated Freelancer">
-          <img src="/icon_top_rated.png" alt="Top Rated" class="w-full h-full object-contain" />
-        </span>
-      </a>
+    <!-- 3. WHAT CLIENTS SAY (REVIEWS SECTION - MOVED TO TOP) -->
+    <div class="mt-4 mb-6">
+      <h3 class="text-2xl font-black text-gray-900 tracking-tight">What clients say</h3>
+      <p class="text-xs sm:text-sm text-gray-500 mt-1">A few recent 5★ reviews from verified clients on Upwork.</p>
 
-      <!-- Name & Real Upwork Badges -->
-      <a href="https://www.upwork.com/freelancers/~01e3cadc4c04e077b1" target="_blank" rel="noopener" class="inline-block hover:underline">
-        <h2 class="text-xl font-extrabold text-gray-900 mt-3" id="authorDisplayName">Sametcan Koksoy</h2>
-      </a>
-      <div class="mt-2.5 flex items-center justify-center gap-3 sm:gap-4">
-        <img src="/badge_top_rated.png" alt="Top Rated" class="h-6 sm:h-7 object-contain" />
-        <span class="text-gray-300 font-light select-none">|</span>
-        <img src="/badge_jss.png" alt="100% Job Success" class="h-6 sm:h-7 object-contain" />
-      </div>
-
-      <!-- Main Heading -->
-      <h1 class="text-2xl sm:text-3xl font-black text-gray-900 mt-4 tracking-tight">Book a quick Upwork call</h1>
-
-      <!-- Intro Subtitle -->
-      <p class="text-gray-600 text-xs sm:text-sm mt-2 max-w-lg mx-auto leading-relaxed">
-        Automation & AI Systems Expert. 100% Job Success Score, zero negative.<br class="hidden sm:inline">
-        Pick a time below and we'll meet on Upwork — takes about 15 seconds.
-      </p>
-
-      <!-- Rating Stars -->
-      <div class="flex items-center justify-center gap-1.5 mt-2.5 text-xs text-gray-600 font-medium">
-        <span class="text-amber-400 text-sm">★★★★★</span>
-        <span class="font-bold text-gray-800">5.0</span>
-        <span>· 100% Job Success · 0 negative feedback</span>
-      </div>
-
-      <!-- Stat Badges -->
-      <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
-        <span class="bg-[#e8f7ee] text-[#14a800] border border-[#bbf7d0] px-3.5 py-1 rounded-full text-xs font-bold">100% Job Success</span>
-        <span class="bg-[#e8f7ee] text-[#14a800] border border-[#bbf7d0] px-3.5 py-1 rounded-full text-xs font-bold">Top Rated</span>
-        <span class="bg-[#e8f7ee] text-[#14a800] border border-[#bbf7d0] px-3.5 py-1 rounded-full text-xs font-bold">#7 Turkey Data Extraction</span>
-      </div>
-
-      <!-- ToS Green Banner -->
-      <div class="bg-[#e8f7ee] text-[#14a800] border border-[#c6f0d2] rounded-2xl py-3 px-5 text-xs sm:text-sm font-bold flex items-center justify-start gap-2.5 mt-6 text-left">
-        <svg class="w-4 h-4 flex-shrink-0 text-[#14a800]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-        </svg>
-        <span>No email or sign-up — just pick a time</span>
-      </div>
-
-      <!-- Calendar & Time Slot Picker -->
-      <div class="border border-gray-200 rounded-2xl p-5 sm:p-6 mt-4 flex flex-col md:flex-row gap-6 text-left bg-white">
-        <!-- Left: Month Days Grid -->
-        <div class="flex-1">
-          <div class="flex items-center justify-between mb-4">
-            <span class="font-extrabold text-gray-900 text-sm sm:text-base" id="calendarMonthHeader">November 2026</span>
-            <div class="flex items-center gap-1">
-              <button onclick="changeMonth(-1)" class="w-7 h-7 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition font-bold text-xs">&lt;</button>
-              <button onclick="changeMonth(1)" class="w-7 h-7 rounded-lg border border-gray-200 hover:bg-gray-100 flex items-center justify-center text-gray-600 transition font-bold text-xs">&gt;</button>
-            </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+        <!-- Review 1 (Real Upwork Review) -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200/90 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-1 text-amber-400 text-xs sm:text-sm mb-2.5">★★★★★ <span class="font-bold text-gray-800 ml-1 text-xs">5.0</span></div>
+            <p class="text-xs sm:text-sm text-gray-700 italic leading-relaxed">"Samet is very good at what he does. He went beyond what was requested of him. Highly recommended. We will work with him again any chance we get, thank you Samet."</p>
           </div>
-          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-black text-gray-400 mb-2">
-            <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
-          </div>
-          <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold">
-            <!-- Injected by JavaScript -->
+          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 font-medium">
+            <span class="font-bold text-gray-800">HTML Website Development & Modifications</span>
+            <span class="text-gray-400">Upwork Verified Review</span>
           </div>
         </div>
 
-        <!-- Right: Time Slots -->
-        <div class="w-full md:w-60 border-t md:border-t-0 md:border-l border-gray-100 pt-4 md:pt-0 md:pl-6 flex flex-col">
-          <div class="mb-3">
-            <h4 class="font-extrabold text-gray-900 text-xs sm:text-sm" id="selectedDateLabel">Monday, November 17</h4>
-            <p class="text-[11px] text-gray-500 underline decoration-dotted mt-0.5" id="userTimezone">Detecting local timezone...</p>
+        <!-- Review 2 (Real Upwork Review) -->
+        <div class="bg-white rounded-2xl p-6 border border-gray-200/90 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-1 text-amber-400 text-xs sm:text-sm mb-2.5">★★★★★ <span class="font-bold text-gray-800 ml-1 text-xs">5.0</span></div>
+            <p class="text-xs sm:text-sm text-gray-700 italic leading-relaxed">"I’d highly recommend Sametcan. Great communication, strong technical skills, and excellent results. Someone who treats your website and systems with true ownership."</p>
           </div>
-          <div id="timeSlotsContainer" class="space-y-2 flex-1 overflow-y-auto max-h-56 custom-scroll pr-1">
-            <!-- Time slots injected by JavaScript -->
+          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 font-medium">
+            <span class="font-bold text-gray-800">Systems Maintenance & Automation Support</span>
+            <span class="text-gray-400">Upwork Verified Review</span>
           </div>
         </div>
       </div>
@@ -265,38 +213,6 @@
     </div>
 
     <p class="text-xs text-gray-500 text-center mt-3">Ranked #7 in Turkey in Data Extraction (#535 overall) — Top 16% in Data Science & Deep Learning worldwide on UpworkMRR</p>
-
-    <!-- 5. WHAT CLIENTS SAY (REVIEWS SECTION) -->
-    <div class="mt-12 mb-8">
-      <h3 class="text-2xl font-black text-gray-900 tracking-tight">What clients say</h3>
-      <p class="text-xs sm:text-sm text-gray-500 mt-1">A few recent 5★ reviews from verified clients on Upwork.</p>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
-        <!-- Review 1 (Real Upwork Review) -->
-        <div class="bg-white rounded-2xl p-6 border border-gray-200/90 shadow-sm flex flex-col justify-between">
-          <div>
-            <div class="flex items-center gap-1 text-amber-400 text-xs sm:text-sm mb-2.5">★★★★★ <span class="font-bold text-gray-800 ml-1 text-xs">5.0</span></div>
-            <p class="text-xs sm:text-sm text-gray-700 italic leading-relaxed">"Samet is very good at what he does. He went beyond what was requested of him. Highly recommended. We will work with him again any chance we get, thank you Samet."</p>
-          </div>
-          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span class="font-bold text-gray-800">HTML Website Development & Modifications</span>
-            <span class="text-gray-400">Upwork Verified Review</span>
-          </div>
-        </div>
-
-        <!-- Review 2 (Real Upwork Review) -->
-        <div class="bg-white rounded-2xl p-6 border border-gray-200/90 shadow-sm flex flex-col justify-between">
-          <div>
-            <div class="flex items-center gap-1 text-amber-400 text-xs sm:text-sm mb-2.5">★★★★★ <span class="font-bold text-gray-800 ml-1 text-xs">5.0</span></div>
-            <p class="text-xs sm:text-sm text-gray-700 italic leading-relaxed">"I’d highly recommend Sametcan. Great communication, strong technical skills, and excellent results. Someone who treats your website and systems with true ownership."</p>
-          </div>
-          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500 font-medium">
-            <span class="font-bold text-gray-800">Systems Maintenance & Automation Support</span>
-            <span class="text-gray-400">Upwork Verified Review</span>
-          </div>
-        </div>
-      </div>
-    </div>
 
   </main>
 
@@ -511,201 +427,11 @@
       }
     }
 
-    // CALENDAR LOGIC (1:1 with Ryan's ToS-compliant booking)
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    
-    let curDate = new Date();
-    let selectedDay = curDate.getDate();
-    let selectedMonth = curDate.getMonth();
-    let selectedYear = curDate.getFullYear();
-
-    function getBrowserTimezoneLabel() {
-      try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const offsetMins = -new Date().getTimezoneOffset();
-        const sign = offsetMins >= 0 ? '+' : '-';
-        const abs = Math.abs(offsetMins);
-        const h = Math.floor(abs / 60);
-        const m = abs % 60;
-        const utcStr = m > 0 ? `UTC${sign}${h}:${String(m).padStart(2, '0')}` : `UTC${sign}${h}`;
-        return tz ? `Times in ${tz} (${utcStr})` : `Times in ${utcStr}`;
-      } catch (e) {
-        return 'Times in local timezone';
-      }
-    }
-    document.getElementById('userTimezone').textContent = getBrowserTimezoneLabel();
-
-    function renderCalendar() {
-      document.getElementById('calendarMonthHeader').textContent = `${monthNames[selectedMonth]} ${selectedYear}`;
-      
-      const firstDay = new Date(selectedYear, selectedMonth, 1).getDay(); // 0 is Sun
-      // In Europe/Ryan style, week starts Monday: Mon=0, Tue=1, ..., Sun=6
-      const startOffset = (firstDay + 6) % 7;
-      const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-
-      const grid = document.getElementById('calendarDaysGrid');
-      grid.innerHTML = '';
-
-      // Empty lead days
-      for (let i = 0; i < startOffset; i++) {
-        const span = document.createElement('span');
-        grid.appendChild(span);
-      }
-
-      // Ensure selectedDay is a valid selectable weekday
-      const todayStart = new Date(curDate.getFullYear(), curDate.getMonth(), curDate.getDate());
-      const firstValidDay = (() => {
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dt = new Date(selectedYear, selectedMonth, d);
-          const dow = dt.getDay();
-          if (dow !== 0 && dow !== 6 && dt >= todayStart) return d;
-        }
-        return 1;
-      })();
-      const selDt = new Date(selectedYear, selectedMonth, selectedDay);
-      if (selectedDay > daysInMonth || selDt.getDay() === 0 || selDt.getDay() === 6 || selDt < todayStart) {
-        selectedDay = firstValidDay;
-      }
-
-      // Day buttons
-      for (let d = 1; d <= daysInMonth; d++) {
-        const btn = document.createElement('button');
-        btn.textContent = d;
-        btn.className = 'w-8 h-8 sm:w-9 sm:h-9 mx-auto rounded-xl flex items-center justify-center transition-all ';
-        
-        const cellDate = new Date(selectedYear, selectedMonth, d);
-        const dayOfWeek = cellDate.getDay();
-        const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-        const isSelectable = !isWeekend && cellDate >= todayStart;
-
-        if (d === selectedDay && isSelectable) {
-          btn.className += 'bg-[#14a800] text-white font-extrabold shadow-md scale-105';
-        } else if (isSelectable) {
-          btn.className += 'bg-[#dcfce7] text-[#15803d] font-bold hover:bg-[#bbf7d0]';
-          btn.onclick = () => selectDay(d);
-        } else {
-          btn.className += 'text-gray-300 font-normal cursor-default';
-        }
-        grid.appendChild(btn);
-      }
-
-      updateSelectedLabel();
-      renderTimeSlots();
-    }
-
-    function selectDay(d) {
-      selectedDay = d;
-      renderCalendar();
-    }
-
-    function changeMonth(delta) {
-      let nextMonth = selectedMonth + delta;
-      let nextYear = selectedYear;
-      if (nextMonth < 0) { nextMonth = 11; nextYear--; }
-      if (nextMonth > 11) { nextMonth = 0; nextYear++; }
-      // Prevent navigating to months completely in the past
-      if (nextYear < curDate.getFullYear() || (nextYear === curDate.getFullYear() && nextMonth < curDate.getMonth())) {
-        return;
-      }
-      selectedMonth = nextMonth;
-      selectedYear = nextYear;
-      selectedDay = 1;
-      renderCalendar();
-    }
-
-    function updateSelectedLabel() {
-      const dt = new Date(selectedYear, selectedMonth, selectedDay);
-      const dow = dayNames[dt.getDay()];
-      document.getElementById('selectedDateLabel').textContent = `${dow}, ${monthNames[selectedMonth]} ${selectedDay}`;
-    }
-
-    function renderTimeSlots() {
-      const container = document.getElementById('timeSlotsContainer');
-      container.innerHTML = '';
-      const slots = ['10:00 AM', '11:30 AM', '1:00 PM', '2:30 PM', '4:00 PM', '5:30 PM'];
-      
-      slots.forEach(time => {
-        const btn = document.createElement('button');
-        btn.className = 'w-full py-2.5 px-4 rounded-xl border border-gray-200 bg-gray-50/80 hover:bg-[#14a800] hover:text-white hover:border-[#14a800] text-gray-800 text-xs sm:text-sm font-bold transition-all flex items-center justify-between group';
-        btn.innerHTML = `
-          <span>${time}</span>
-          <span class="text-[11px] font-normal opacity-0 group-hover:opacity-100 transition-opacity">Select & Meet &rarr;</span>
-        `;
-        btn.onclick = () => bookSlot(time);
-        container.appendChild(btn);
-      });
-    }
-
     const freelancerProfileUrl = 'https://www.upwork.com/freelancers/~01e3cadc4c04e077b1';
     let currentJobUrl = '';
 
-    async function bookSlot(time) {
-      const targetUrl = currentJobUrl || freelancerProfileUrl;
-      const selectedDate = document.getElementById('selectedDateLabel').textContent;
-      const visitorTimezone = document.getElementById('userTimezone').textContent;
-
-      try {
-        await fetch(`/api/book-call/${encodeURIComponent(jobId)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            selected_date: selectedDate,
-            selected_time: time,
-            visitor_timezone: visitorTimezone
-          })
-        });
-      } catch (err) {
-        // Non-blocking fallback so user still sees confirmation UI
-      }
-
-      const container = document.getElementById('timeSlotsContainer');
-      container.innerHTML = '';
-
-      const card = document.createElement('div');
-      card.className = 'p-4 rounded-2xl bg-[#e8f7ee] border border-[#bbf7d0] text-center space-y-2.5';
-
-      const badge = document.createElement('div');
-      badge.className = 'inline-flex items-center gap-1.5 text-[#14a800] font-extrabold text-xs uppercase tracking-wide';
-      badge.textContent = '✓ Time Slot Reserved!';
-
-      const whenEl = document.createElement('div');
-      whenEl.className = 'text-gray-900 font-bold text-xs sm:text-sm';
-      whenEl.textContent = `${selectedDate} · ${time}`;
-
-      const tzEl = document.createElement('div');
-      tzEl.className = 'text-[11px] text-gray-600';
-      tzEl.textContent = visitorTimezone;
-
-      const msgEl = document.createElement('p');
-      msgEl.className = 'text-[11px] text-gray-700 leading-relaxed pt-1';
-      msgEl.textContent = 'Sametcan has been notified. Click below to message on Upwork:';
-
-      const ctaLink = document.createElement('a');
-      ctaLink.href = targetUrl;
-      ctaLink.target = '_blank';
-      ctaLink.rel = 'noopener';
-      ctaLink.className = 'block w-full py-2.5 px-3 rounded-xl bg-[#14a800] hover:bg-[#108a00] text-white text-xs font-bold transition text-center shadow-sm';
-      ctaLink.textContent = 'Open Upwork & Message Sametcan';
-
-      const changeBtn = document.createElement('button');
-      changeBtn.type = 'button';
-      changeBtn.className = 'text-[11px] font-semibold text-gray-500 hover:text-gray-800 underline pt-1';
-      changeBtn.textContent = 'Change time';
-      changeBtn.onclick = () => renderTimeSlots();
-
-      card.appendChild(badge);
-      card.appendChild(whenEl);
-      card.appendChild(tzEl);
-      card.appendChild(msgEl);
-      card.appendChild(ctaLink);
-      card.appendChild(changeBtn);
-      container.appendChild(card);
-    }
-
     // INIT PAGE & LOAD JOB
     async function initPage() {
-      renderCalendar();
       document.getElementById('myUpworkProfileBtn').href = freelancerProfileUrl;
       if (!hasTrackedOpen) {
         hasTrackedOpen = true;
@@ -717,10 +443,6 @@
         
         if (job.title) {
           document.getElementById('pageTitle').textContent = `Walkthrough: ${job.title} | Upwork`;
-        }
-
-        if (job.visitor_tz && job.visitor_tz.label) {
-          document.getElementById('userTimezone').textContent = job.visitor_tz.label;
         }
 
         const realJobId = String(job.job_id || jobId);
