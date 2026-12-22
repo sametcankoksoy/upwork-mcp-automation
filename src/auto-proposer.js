@@ -132,7 +132,9 @@ function isTamSametlikJob(job) {
   if (!isClientGeoAndHistoryEligible(job)) return false;
   const text = `${job.title || ''}\n${job.description || ''}`;
   const isScrapingOrBrowserJob = /\b(playwright|puppeteer|selenium|seleniumbase|browser automation|web automation|web scraping|web scraper|data scraping|scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|scrapy|beautifulsoup|cheerio|data extraction|extract data|extracting data|anti[- ]bot|cloudflare|turnstile|captcha|stealth|headless (?:chrome|browser))\b/i.test(text);
-  if (!isScrapingOrBrowserJob) return false;
+  const isAutomationJob = /\b(workflow automation|business automation|process automation|python automation|node automation|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|automation script|custom script|bot developer|automate|automation)\b/i.test(text);
+  if (!isScrapingOrBrowserJob && !isAutomationJob) return false;
+  if (!isScrapingOrBrowserJob && isOverlyComplicatedOrQuestionJob(job).rejected) return false;
   if (LEAD_ENRICHMENT_RE.test(text)) return false;
 
   // Reject pure CMS/SEO/Ads/Translation/Manual VA/Cold calling noise; let AI judge real engineering fit from full description
