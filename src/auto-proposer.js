@@ -1071,6 +1071,7 @@ module.exports = {
   selectPortfolioHighlights,
   selectCertificateHighlights,
   isConsultingOrNonBuildJob,
+  isOverlyComplicatedOrQuestionJob,
   isClientHireRateEligible,
   isJobEligibleForAutoProposal,
   answerScreeningQuestion,

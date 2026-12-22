@@ -14,7 +14,7 @@ const { db, upsertJobAndSnapshot, getSetting, setSetting, isWesternClientCountry
 const { getFullMarketAnalytics } = require('./analytics');
 const { runTrackerCycle, runUpworkMcpRadarCycle, UPWORK_MCP_URL, rateLimiter, UPWORK_LIMITS } = require('./upwork-tracker');
 const { getFlconsoleToken, setFlconsoleToken, runFlconsoleSyncCycle } = require('./flconsole-tracker');
-const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount } = require('./auto-proposer');
+const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount, isOverlyComplicatedOrQuestionJob } = require('./auto-proposer');
 const { createAuthorizationUrl, exchangeCodeForTokens, getValidAccessToken } = require('./upwork-oauth');
 const { sendVideoWatchEmail, sendBookingEmail, sendAlertEmail, isEmailConfigured } = require('./email-notifier');
 const { resolveCloudVideoMeta, uploadJobVideoToCloud } = require('./cloud-video-sync');
@@ -1787,14 +1787,14 @@ if (require.main === module) {
 
     scheduleNextUpworkMcpRadar(5000);
 
-    // Hourly Telegram summary: jobs found + proposals submitted/rejected + pre-filter skip reasons
+    // Hourly Telegram summary: jobs found + proposals submitted/rejected + accurate pre-filter skip reasons
     setInterval(() => {
       try {
         const recentJobs = db.prepare(
-          "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at FROM jobs WHERE first_seen_at >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
+          "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at FROM jobs WHERE datetime(first_seen_at) >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
         ).all();
         const props = db.prepare(
-          "SELECT job_id, job_title, status, details FROM auto_proposals WHERE created_at >= datetime('now', '-1 hour') ORDER BY created_at DESC"
+          "SELECT job_id, job_title, status, details FROM auto_proposals WHERE datetime(created_at) >= datetime('now', '-1 hour') ORDER BY created_at DESC"
         ).all();
 
         const propByJobId = new Map(props.map(p => [p.job_id, p]));
@@ -1805,16 +1805,21 @@ if (require.main === module) {
         for (const j of recentJobs) {
           if (propByJobId.has(j.job_id)) continue;
           const text = `${j.title || ''}\n${j.description || ''}`;
-          const isScraping = /\b(playwright|puppeteer|selenium|seleniumbase|browser automation|web automation|web scraping|web scraper|data scraping|scrape|scraper|scrapers|scraping|crawl|crawler|crawlers|crawling|scrapy|beautifulsoup|cheerio|data extraction|extract data|extracting data|anti[- ]bot|cloudflare|turnstile|captcha|stealth|headless (?:chrome|browser))\b/i.test(text);
+          const isTargetStack = /\b(python|fastapi|django|flask|automation|automate|workflow|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|conversational ai|openai|claude|anthropic|gemini|langchain|langgraph|\brag\b|web development|web developer|web app|web application|full[- ]stack|fullstack|react\.?js|\breact\b|next\.?js|node\.?js|express\.?js|typescript|javascript|postgresql|postgres|supabase|saas|mvp|backend|frontend|rest api|custom script|bot)\b/i.test(text);
+          const isExcludedCmsOrManual = /\b(wordpress|woocommerce|wix|squarespace|drupal|magento|joomla|prestashop|elementor|divi|webflow|framer|shopify|seo|sem|virtual assistant|data entry|cold call|copywriting)\b/i.test(text);
           let reason = 'ön filtre';
-          if (!isScraping) {
-            reason = 'scraping/playwright değil';
-          } else if (!isWesternClientCountry(j.client_country)) {
+          if (!isWesternClientCountry(j.client_country)) {
             reason = `ülke dışı (${j.client_country || '?'})`;
           } else if (Number(j.current_proposals_numeric || 0) > 10) {
             reason = `çok proposal (${j.current_proposals_tier})`;
+          } else if (isExcludedCmsOrManual) {
+            reason = 'CMS/SEO/No-code kapsam dışı';
+          } else if (!isTargetStack) {
+            reason = 'hedef stack değil';
           } else if (!isClientGeoAndHistoryEligible(j)) {
-            reason = 'unverified / 2+ ilan';
+            reason = 'unverified (2+ ilan)';
+          } else if (isOverlyComplicatedOrQuestionJob(j).rejected) {
+            reason = 'çok uzun/sorulu';
           } else if (j.posted_at && (Date.now() - new Date(j.posted_at).getTime()) / 60000 > 20) {
             reason = '>20 dk eski';
           }
