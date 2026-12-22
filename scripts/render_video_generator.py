@@ -232,16 +232,16 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
                     const el = document.getElementById(id);
                     if (el) el.remove();
                 });
-                const darks = document.querySelectorAll('.onetrust-pc-dark-filter');
-                darks.forEach(d => d.remove());
-                document.querySelectorAll('header a, header button, nav a, nav button, [role="banner"] a, [role="banner"] button').forEach(el => {
-                    const txt = (el.textContent || '').trim();
-                    if (/^(log\\s*in|sign\\s*up)$/i.test(txt)) {
-                        el.style.display = 'none';
-                    }
+                document.querySelectorAll('.onetrust-pc-dark-filter').forEach(d => d.remove());
+                document.querySelectorAll('.login-link, .pathfinder-signup-cta-pill, a[href="/ab/account-security/login"], a[href="/nx/signup/"]').forEach(el => {
+                    el.remove();
                 });
-                document.querySelectorAll('a[href*="/ab/account-security/login"], a[href*="/nx/signup"], [data-test*="login"], [data-test*="signup"]').forEach(el => {
-                    el.style.display = 'none';
+                document.querySelectorAll('a, button').forEach(el => {
+                    const txt = (el.textContent || '').trim();
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top < 110 && /^(log\\s*in|sign\\s*up)$/i.test(txt)) {
+                        el.remove();
+                    }
                 });
             """)
         except Exception:
