@@ -1040,7 +1040,7 @@ function buildRyanCoverLetter(job, shareUrl) {
     'Real human here 😂 and I made you a Loom video',
     `👉 ${loomUrl}`,
     '',
-    'I can 100% help you with this'
+    'Happy to build a quick free demo first so you can see the quality upfront before committing.'
   ].join('\n');
 }
 
