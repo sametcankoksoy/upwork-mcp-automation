@@ -243,6 +243,21 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
                         el.remove();
                     }
                 });
+                // Remove the right-column "Explore Upwork opportunities for free" Sign up / Log in card
+                document.querySelectorAll('h1, h2, h3, h4, p, div, span').forEach(el => {
+                    if (el.children.length <= 2 && /explore upwork opportunities for free/i.test((el.textContent || '').trim())) {
+                        let box = el.closest('.air3-card, section, [data-test*="signup"]');
+                        if (!box) {
+                            box = el.parentElement;
+                            while (box && box.parentElement && box.parentElement.getBoundingClientRect().width < 550) {
+                                box = box.parentElement;
+                            }
+                        }
+                        if (box && box.getBoundingClientRect().width < 550) {
+                            box.remove();
+                        }
+                    }
+                });
             """)
         except Exception:
             pass
