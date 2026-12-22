@@ -1034,8 +1034,19 @@ function inferClientDeliverable(job) {
   return 'systems';
 }
 
-function buildRyanCoverLetter(job, shareUrl) {
+function buildRyanCoverLetter(job, shareUrl, customHook = '') {
   const loomUrl = shareUrl || 'https://loom.sametcankoksoy.com';
+  const question = String(customHook || '').trim().replace(/^real human here\s*😂?\s*/i, '');
+  if (question && question.endsWith('?')) {
+    return [
+      `Real human here 😂 ${question}`,
+      '',
+      'I made you a Loom video:',
+      `👉 ${loomUrl}`,
+      '',
+      'Happy to build a quick free demo first so you can see the quality upfront before committing.'
+    ].join('\n');
+  }
   return [
     'Real human here 😂 and I made you a Loom video',
     `👉 ${loomUrl}`,
