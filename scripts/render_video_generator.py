@@ -224,7 +224,7 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
             if m_prop:
                 raise RuntimeError(f"PROPOSALS_OVER_10:{m_prop.group(1)}")
 
-        # Clean cookie/dark filters and sticky banner popups
+        # Clean cookie/dark filters, sticky banner popups, and logged-out Log in / Sign up buttons
         try:
             sb.execute_script("""
                 const ids = ['onetrust-consent-sdk', 'onetrust-pc-dark-filter', 'onetrust-banner-sdk'];
@@ -234,6 +234,15 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
                 });
                 const darks = document.querySelectorAll('.onetrust-pc-dark-filter');
                 darks.forEach(d => d.remove());
+                document.querySelectorAll('header a, header button, nav a, nav button, [role="banner"] a, [role="banner"] button').forEach(el => {
+                    const txt = (el.textContent || '').trim();
+                    if (/^(log\\s*in|sign\\s*up)$/i.test(txt)) {
+                        el.style.display = 'none';
+                    }
+                });
+                document.querySelectorAll('a[href*="/ab/account-security/login"], a[href*="/nx/signup"], [data-test*="login"], [data-test*="signup"]').forEach(el => {
+                    el.style.display = 'none';
+                });
             """)
         except Exception:
             pass
