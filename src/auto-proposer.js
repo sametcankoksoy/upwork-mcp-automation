@@ -221,7 +221,7 @@ const CORE_PORTFOLIO_PROJECT_IDS = [
 ];
 
 const CORE_CERTIFICATE_IDS = [
-  '1976429951647964461'  // Machine Learning Specialization
+  // Upwork MCP limits total highlights (portfolios + certificates) to <= 4
 ];
 
 function selectPortfolioHighlights() {

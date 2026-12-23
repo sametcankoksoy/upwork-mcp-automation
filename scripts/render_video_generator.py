@@ -189,19 +189,18 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
 
     print(f"Opening live job URL via sb_cdp.Chrome: {target_url}...")
     sb = sb_cdp.Chrome()
+    temp_local_html = None
     try:
         sb.set_window_rect(0, 0, 1728, 1080)
         sb.goto(target_url)
         time.sleep(5)
 
         page_src = (sb.get_page_source() or "").lower()
-        if "this job is a private listing" in page_src or "job is no longer available" in page_src:
-            raise RuntimeError("PRIVATE_OR_CLOSED_JOB")
-
         page_title = (sb.get_page_title() or "").lower()
         body_text = (sb.get_text("body") or "").strip()
         body_lower = body_text.lower()
 
+        is_private = "this job is a private listing" in page_src or "job is no longer available" in page_src
         challenge_markers = (
             "just a moment",
             "verify you are human",
@@ -211,13 +210,22 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
             "challenges.cloudflare.com",
             "enable javascript and cookies to continue",
         )
-        for m in challenge_markers:
-            if m in page_title:
-                raise RuntimeError(f"CLOUDFLARE_OR_CHALLENGE_BLOCKED: '{m}' in title '{page_title}'")
-            if m in body_lower:
-                raise RuntimeError(f"CLOUDFLARE_OR_CHALLENGE_BLOCKED: '{m}' in body")
-            if m in page_src:
-                raise RuntimeError(f"CLOUDFLARE_OR_CHALLENGE_BLOCKED: '{m}' in src")
+        cf_marker = next((m for m in challenge_markers if m in page_title or m in body_lower or m in page_src), None)
+
+        if is_private or cf_marker:
+            reason = "PRIVATE_OR_CLOSED_JOB" if is_private else f"CLOUDFLARE_OR_CHALLENGE_BLOCKED: '{cf_marker}'"
+            m_id = re.search(r"(\d{15,})", target_url)
+            job_data = get_job_data_from_db(m_id.group(1)) if m_id else None
+            temp_local_html = create_local_job_html(job_data) if job_data else None
+            if temp_local_html:
+                import pathlib
+                local_uri = pathlib.Path(os.path.abspath(temp_local_html)).as_uri()
+                print(f"[Render-Fallback] {reason} -> rendering clean local Upwork job template: {local_uri}")
+                sb.goto(local_uri)
+                time.sleep(1.5)
+                body_text = (sb.get_text("body") or "").strip()
+            else:
+                raise RuntimeError(reason)
 
         if strict_under_5:
             m_prop = re.search(r"Proposals[\s:\r\n]+(10 to 15|15 to 20|20 to 50|50\+)", body_text, re.I)
@@ -327,6 +335,11 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
             sb.quit()
         except Exception:
             pass
+        if temp_local_html and os.path.exists(temp_local_html):
+            try:
+                os.remove(temp_local_html)
+            except Exception:
+                pass
         
     print("Background recording complete. Compositing Scene 1...")
     # Render Scene 1: background + self-contained webcam + alpha mask
