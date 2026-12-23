@@ -215,7 +215,10 @@ def generate_proposal_video(url, out_video_path, proxy=None, strict_under_5=Fals
         if is_private or cf_marker:
             reason = "PRIVATE_OR_CLOSED_JOB" if is_private else f"CLOUDFLARE_OR_CHALLENGE_BLOCKED: '{cf_marker}'"
             m_id = re.search(r"(\d{15,})", target_url)
-            job_data = get_job_data_from_db(m_id.group(1)) if m_id else None
+            raw_id = m_id.group(1) if m_id else ""
+            if raw_id.startswith("02") and len(raw_id) >= 20:
+                raw_id = raw_id[2:]
+            job_data = get_job_data_from_db(raw_id) if raw_id else None
             temp_local_html = create_local_job_html(job_data) if job_data else None
             if temp_local_html:
                 import pathlib
