@@ -1040,22 +1040,16 @@ function buildRyanCoverLetter(job, shareUrl, customHook = '') {
     .trim()
     .replace(/^real human here\s*😂?\s*/i, '')
     .replace(/^(?:quick\s+question|question)\s*[—–\-:,]*\s*/i, '');
+
+  const lines = [
+    "📩 If you're tired of AI proposals, I made you a 30-second Loom:",
+    `🎥 ${loomUrl}`
+  ];
   if (question && question.endsWith('?')) {
-    return [
-      `Real human here 😂 ${question}`,
-      '',
-      'I made you a Loom video:',
-      `👉 ${loomUrl}`,
-      '',
-      'Happy to build a quick free demo first so you can see the quality upfront before committing.'
-    ].join('\n');
+    lines.push('', question);
   }
-  return [
-    'Real human here 😂 and I made you a Loom video',
-    `👉 ${loomUrl}`,
-    '',
-    'Happy to build a quick free demo first so you can see the quality upfront before committing.'
-  ].join('\n');
+  lines.push('', 'Happy to build a quick free demo first so you can see the quality upfront before committing.');
+  return lines.join('\n');
 }
 
 module.exports = {
