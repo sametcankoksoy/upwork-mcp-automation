@@ -14,7 +14,7 @@ const { db, upsertJobAndSnapshot, getSetting, setSetting, isWesternClientCountry
 const { getFullMarketAnalytics } = require('./analytics');
 const { runTrackerCycle, runUpworkMcpRadarCycle, UPWORK_MCP_URL, rateLimiter, UPWORK_LIMITS } = require('./upwork-tracker');
 const { getFlconsoleToken, setFlconsoleToken, runFlconsoleSyncCycle } = require('./flconsole-tracker');
-const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount, isOverlyComplicatedOrQuestionJob } = require('./auto-proposer');
+const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount, isOverlyComplicatedOrQuestionJob, isProposalCompetitionEligible } = require('./auto-proposer');
 const { createAuthorizationUrl, exchangeCodeForTokens, getValidAccessToken } = require('./upwork-oauth');
 const { sendVideoWatchEmail, sendBookingEmail, sendAlertEmail, isEmailConfigured } = require('./email-notifier');
 const { resolveCloudVideoMeta, uploadJobVideoToCloud } = require('./cloud-video-sync');
@@ -1807,11 +1807,14 @@ if (require.main === module) {
           const text = `${j.title || ''}\n${j.description || ''}`;
           const isTargetStack = /\b(python|fastapi|django|flask|automation|automate|workflow|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|conversational ai|openai|claude|anthropic|gemini|langchain|langgraph|\brag\b|web development|web developer|web app|web application|full[- ]stack|fullstack|react\.?js|\breact\b|next\.?js|node\.?js|express\.?js|typescript|javascript|postgresql|postgres|supabase|saas|mvp|backend|frontend|rest api|custom script|bot)\b/i.test(text);
           const isExcludedCmsOrManual = /\b(wordpress|woocommerce|wix|squarespace|drupal|magento|joomla|prestashop|elementor|divi|webflow|framer|shopify|seo|sem|virtual assistant|data entry|cold call|copywriting)\b/i.test(text);
+          const compCheck = isProposalCompetitionEligible(j);
           let reason = 'ön filtre';
           if (!isWesternClientCountry(j.client_country)) {
             reason = `ülke dışı (${j.client_country || '?'})`;
-          } else if (Number(j.current_proposals_numeric || 0) > 10) {
-            reason = `çok proposal (${j.current_proposals_tier})`;
+          } else if (!compCheck.ok) {
+            reason = compCheck.status === 'skipped_over_freshness_limit'
+              ? '>20 dk eski'
+              : `çok proposal (${j.current_proposals_tier})`;
           } else if (isExcludedCmsOrManual) {
             reason = 'CMS/SEO/No-code kapsam dışı';
           } else if (!isTargetStack) {
@@ -1820,8 +1823,6 @@ if (require.main === module) {
             reason = 'unverified (2+ ilan)';
           } else if (isOverlyComplicatedOrQuestionJob(j).rejected) {
             reason = 'çok uzun/sorulu';
-          } else if (j.posted_at && (Date.now() - new Date(j.posted_at).getTime()) / 60000 > 20) {
-            reason = '>20 dk eski';
           }
           preFilterSkipped.push({ title: j.title, reason });
         }

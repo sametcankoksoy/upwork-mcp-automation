@@ -124,6 +124,36 @@ function getDailySubmittedCount() {
   return Math.max(Number(rowTr?.cnt || 0), Number(row24h?.cnt || 0));
 }
 
+function isProposalCompetitionEligible(job) {
+  const propsNum = Number(job?.current_proposals_numeric || 0);
+  const propsTier = String(job?.current_proposals_tier || 'Less than 5').toLowerCase();
+  const is50Plus = propsTier.includes('50+') || propsNum > 50;
+  if (is50Plus) {
+    return { ok: false, status: 'skipped_over_50_proposals', reason: `50+ proposals (${job?.current_proposals_tier})` };
+  }
+
+  const isUnder10Tier = /^(less than 5|fewer than 5|<5|< 5|5 to 10|5-10)$/i.test(propsTier)
+    || propsTier.includes('less than 5')
+    || propsTier.includes('fewer than 5')
+    || propsTier.includes('5 to 10');
+
+  const minsSincePosted = job?.posted_at
+    ? (Date.now() - new Date(job.posted_at).getTime()) / 60000
+    : 0;
+
+  if (minsSincePosted > 20) {
+    return { ok: false, status: 'skipped_over_freshness_limit', reason: `Posted ${Math.round(minsSincePosted)}m ago (>20m freshness limit)` };
+  }
+  // Allow up to '20 to 50' proposals if posted within the last 10 minutes
+  if (minsSincePosted <= 10) {
+    return { ok: true };
+  }
+  if (propsNum > 10 || !isUnder10Tier) {
+    return { ok: false, status: 'skipped_over_10_proposals', reason: `DB tier=${job?.current_proposals_tier} (${propsNum}) at ${Math.round(minsSincePosted)}m` };
+  }
+  return { ok: true };
+}
+
 function isTamSametlikJob(job) {
   if (!job || !job.job_id) return false;
   if (isBlockedClientCountry(job.client_country)) return false;
@@ -147,14 +177,8 @@ function isTamSametlikJob(job) {
     return false;
   }
 
-  // Enforce proposal competition: Less than 5 or 5 to 10 proposals
-  const propsNum = Number(job.current_proposals_numeric || 0);
-  const propsTier = String(job.current_proposals_tier || 'Less than 5').toLowerCase();
-  const isUnder10Tier = /^(less than 5|fewer than 5|<5|< 5|5 to 10|5-10)$/i.test(propsTier)
-    || propsTier.includes('less than 5')
-    || propsTier.includes('fewer than 5')
-    || propsTier.includes('5 to 10');
-  if (propsNum > 10 || !isUnder10Tier) return false;
+  // Allow up to '20 to 50' proposals when posted <= 10 mins ago; <= 10 proposals up to 20 mins ago
+  if (!isProposalCompetitionEligible(job).ok) return false;
 
   // Enforce solid rate (Hourly >= $30 or Fixed >= $200)
   // Price/budget floor removed per user mandate (allow cheap & unspecified-budget jobs from Western clients)
@@ -358,22 +382,8 @@ function isJobEligibleForAutoProposal(job, options = {}) {
     if (!isTamSametlikJob(job)) return false;
   }
 
-  // Enforce proposals limit: Less than 5 or 5 to 10 proposals
-  const propsNum = Number(job.current_proposals_numeric || 0);
-  const propsTier = String(job.current_proposals_tier || 'Less than 5').toLowerCase();
-  const isUnder10Tier = /^(less than 5|fewer than 5|<5|< 5|5 to 10|5-10)$/i.test(propsTier)
-    || propsTier.includes('less than 5')
-    || propsTier.includes('fewer than 5')
-    || propsTier.includes('5 to 10');
-  if (propsNum > 10 || !isUnder10Tier) {
-    return false;
-  }
-
-  // Enforce freshness window (strictly <= 20 minutes for Best Match, <= 10 minutes for general) unless forced manually
-  if (!options.force && job.posted_at) {
-    const minsSincePosted = (Date.now() - new Date(job.posted_at).getTime()) / 60000;
-    const maxMins = 20;
-    if (minsSincePosted > maxMins) return false;
+  if (!options.force) {
+    if (!isProposalCompetitionEligible(job).ok) return false;
   }
 
   // Price/budget floor removed per user mandate (allow cheap & unspecified-budget jobs from Western clients)
@@ -538,23 +548,10 @@ async function submitAutoProposalForJob(job, options = {}) {
       recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_consulting_or_non_dev', null, 'Consulting, coaching, or non-development listing rejected');
       return { ok: false, status: 'skipped_consulting_or_non_dev', job_id: job.job_id };
     }
-    const propsNum = Number(job.current_proposals_numeric || 0);
-    const propsTier = String(job.current_proposals_tier || 'Less than 5').toLowerCase();
-    const isUnder10Tier = /^(less than 5|fewer than 5|<5|< 5|5 to 10|5-10)$/i.test(propsTier)
-      || propsTier.includes('less than 5')
-      || propsTier.includes('fewer than 5')
-      || propsTier.includes('5 to 10');
-    if (propsNum > 10 || !isUnder10Tier) {
-      recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_over_10_proposals', null, `DB tier=${job.current_proposals_tier} (${propsNum})`);
-      return { ok: false, status: 'skipped_over_10_proposals', job_id: job.job_id };
-    }
-    if (job.posted_at) {
-      const minsSincePosted = (Date.now() - new Date(job.posted_at).getTime()) / 60000;
-      const maxMins = 20;
-      if (minsSincePosted > maxMins) {
-        recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, 'skipped_over_freshness_limit', null, `Posted ${Math.round(minsSincePosted)}m ago (>${maxMins}m freshness limit)`);
-        return { ok: false, status: 'skipped_over_freshness_limit', job_id: job.job_id };
-      }
+    const propCheck = isProposalCompetitionEligible(job);
+    if (!propCheck.ok) {
+      recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, 0, propCheck.status, null, propCheck.reason);
+      return { ok: false, status: propCheck.status, job_id: job.job_id };
     }
 
     // Direct Upwork MCP mode: skip flconsole getJobDetails unless flconsole_sync_enabled is explicitly true
@@ -969,7 +966,7 @@ async function runAutoProposerCycle(maxPerCycle = 3) {
         AND is_ghost_job = 0
         AND (client_payment_verified = 1 OR client_total_posted <= 1)
         AND datetime(posted_at) >= datetime('now', '-30 minutes')
-        AND (current_proposals_tier LIKE '%less than 5%' OR current_proposals_tier LIKE '%fewer than 5%' OR current_proposals_tier LIKE '%5 to 10%' OR current_proposals_numeric <= 10)
+        AND (current_proposals_numeric <= 50 AND current_proposals_tier NOT LIKE '%50+%')
         AND job_id NOT IN (
           SELECT job_id FROM auto_proposals
           WHERE status IN (${terminalStatusList})
@@ -1060,6 +1057,7 @@ module.exports = {
   getNightShiftSubmittedCount,
   getDailySubmittedCount,
   isTamSametlikJob,
+  isProposalCompetitionEligible,
   inferClientDeliverable,
   buildRyanCoverLetter,
   selectPortfolioHighlights,
