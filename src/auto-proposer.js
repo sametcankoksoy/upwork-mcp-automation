@@ -124,7 +124,7 @@ function getDailySubmittedCount() {
   return Math.max(Number(rowTr?.cnt || 0), Number(row24h?.cnt || 0));
 }
 
-function isProposalCompetitionEligible(job) {
+function isProposalCompetitionEligible(job, refTimeMs = Date.now()) {
   const propsNum = Number(job?.current_proposals_numeric || 0);
   const propsTier = String(job?.current_proposals_tier || 'Less than 5').toLowerCase();
   const is50Plus = propsTier.includes('50+') || propsNum > 50;
@@ -138,7 +138,7 @@ function isProposalCompetitionEligible(job) {
     || propsTier.includes('5 to 10');
 
   const minsSincePosted = job?.posted_at
-    ? (Date.now() - new Date(job.posted_at).getTime()) / 60000
+    ? (refTimeMs - new Date(job.posted_at).getTime()) / 60000
     : 0;
 
   if (minsSincePosted > 20) {

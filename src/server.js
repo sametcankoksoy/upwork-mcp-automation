@@ -1791,7 +1791,7 @@ if (require.main === module) {
     setInterval(() => {
       try {
         const recentJobs = db.prepare(
-          "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at FROM jobs WHERE datetime(first_seen_at) >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
+          "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at, first_seen_at FROM jobs WHERE datetime(first_seen_at) >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
         ).all();
         const props = db.prepare(
           "SELECT job_id, job_title, status, details FROM auto_proposals WHERE datetime(created_at) >= datetime('now', '-1 hour') ORDER BY created_at DESC"
@@ -1807,7 +1807,8 @@ if (require.main === module) {
           const text = `${j.title || ''}\n${j.description || ''}`;
           const isTargetStack = /\b(python|fastapi|django|flask|automation|automate|workflow|api integration|api integrations|webhooks?|n8n|make\.com|zapier|ai automation|ai agents?|agentic|\bmcp\b|chatbots?|chat bot|whatsapp bot|telegram bot|discord bot|slack bot|conversational ai|openai|claude|anthropic|gemini|langchain|langgraph|\brag\b|web development|web developer|web app|web application|full[- ]stack|fullstack|react\.?js|\breact\b|next\.?js|node\.?js|express\.?js|typescript|javascript|postgresql|postgres|supabase|saas|mvp|backend|frontend|rest api|custom script|bot)\b/i.test(text);
           const isExcludedCmsOrManual = /\b(wordpress|woocommerce|wix|squarespace|drupal|magento|joomla|prestashop|elementor|divi|webflow|framer|shopify|seo|sem|virtual assistant|data entry|cold call|copywriting)\b/i.test(text);
-          const compCheck = isProposalCompetitionEligible(j);
+          const seenAtMs = j.first_seen_at ? new Date(j.first_seen_at).getTime() : Date.now();
+          const compCheck = isProposalCompetitionEligible(j, seenAtMs);
           let reason = 'ön filtre';
           if (!isWesternClientCountry(j.client_country)) {
             reason = `ülke dışı (${j.client_country || '?'})`;
