@@ -1790,9 +1790,10 @@ if (require.main === module) {
     // Hourly Telegram summary: jobs found + proposals submitted/rejected + accurate pre-filter skip reasons
     setInterval(() => {
       try {
-        const recentJobs = db.prepare(
+        const allRecentJobs = db.prepare(
           "SELECT job_id, title, description, client_country, client_payment_verified, client_total_posted, current_proposals_tier, current_proposals_numeric, posted_at, first_seen_at FROM jobs WHERE datetime(first_seen_at) >= datetime('now', '-1 hour') ORDER BY first_seen_at DESC"
         ).all();
+        const recentJobs = allRecentJobs.filter(j => isWesternClientCountry(j.client_country));
         const props = db.prepare(
           "SELECT job_id, job_title, status, details FROM auto_proposals WHERE datetime(created_at) >= datetime('now', '-1 hour') ORDER BY created_at DESC"
         ).all();
@@ -1810,9 +1811,7 @@ if (require.main === module) {
           const seenAtMs = j.first_seen_at ? new Date(j.first_seen_at).getTime() : Date.now();
           const compCheck = isProposalCompetitionEligible(j, seenAtMs);
           let reason = 'ön filtre';
-          if (!isWesternClientCountry(j.client_country)) {
-            reason = `ülke dışı (${j.client_country || '?'})`;
-          } else if (!compCheck.ok) {
+          if (!compCheck.ok) {
             reason = compCheck.status === 'skipped_over_freshness_limit'
               ? '>20 dk eski'
               : `çok proposal (${j.current_proposals_tier})`;
