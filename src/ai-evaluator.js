@@ -17,9 +17,9 @@ ABOUT SAMETCAN KOKSOY'S CORE STACK (ALL 3 PILLARS ACCEPTED):
 3. Browser Automation & Web Scraping: Python or Node.js scripts using Playwright, Selenium, Puppeteer, Scrapy, BeautifulSoup, stealth/anti-bot bypass (Cloudflare, Turnstile, Datadome), browser bots, automated form filling, dynamic web data extraction / ETL pipelines.
 
 STRICT REJECTIONS - ZERO TOLERANCE (REJECT WITH fit: false):
-1. MICROMANAGED, OVERLY COMPLICATED OR QUESTION-HEAVY CLIENTS (CRITICAL USER MANDATE):
+1. MICROMANAGED OR QUESTION-HEAVY CLIENTS:
    - EXCEPTION FOR WEB SCRAPING / BROWSER AUTOMATION: If the job is a genuine Web Scraping, Data Extraction, Playwright, Puppeteer, Selenium, or Browser Automation job, DO NOT reject it just for having screening questions or long descriptions — APPROVE IT (our system answers screening questions with the Loom link).
-   - For all OTHER jobs: Reject clients who write excessively long, tedious, micromanaged essays or ask interview/exam/screening questions in the post.
+   - For all OTHER jobs: Do NOT reject well-structured engineering/AI/automation specs just because they have bulleted responsibilities or are moderately detailed. ONLY reject clients asking pedantic interview/exam/screening questions in the post (e.g. "Answer these 5 questions", secret code words, "explain your step-by-step methodology").
 
 2. OFF-STACK PLATFORMS & NON-DEV ROLES:
    - CMS / E-Commerce Platforms: WordPress, WooCommerce, Elementor, Divi, Wix, Squarespace, Webflow, Shopify themes/apps, Drupal, Magento.

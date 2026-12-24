@@ -58,10 +58,10 @@ function isOverlyComplicatedOrQuestionJob(job) {
     return { rejected: true, reason: `Too many questions in description (${questionMarks} question marks)` };
   }
 
-  // 3. Excessively verbose / micromanaged descriptions (> 450 words or > 2600 chars)
+  // 3. Only reject absurdly giant walls of text (> 1200 words or > 8000 chars); let detailed AI/Full-Stack specs through
   const words = text.split(/\s+/).filter(Boolean).length;
-  if (words > 450 || text.length > 2800) {
-    return { rejected: true, reason: `Excessively verbose / micromanaged description (${words} words, ${text.length} chars) - user prefers concise, direct briefs` };
+  if (words > 1200 || text.length > 8000) {
+    return { rejected: true, reason: `Excessively verbose description (${words} words, ${text.length} chars)` };
   }
 
   return { rejected: false };
