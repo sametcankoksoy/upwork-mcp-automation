@@ -167,7 +167,7 @@ function isTamSametlikJob(job) {
   if (LEAD_ENRICHMENT_RE.test(text)) return false;
 
   // Reject pure CMS/SEO/Ads/Translation/Manual VA/Cold calling noise; let AI judge real engineering fit from full description
-  if (/\b(wordpress|woocommerce|wix|squarespace|drupal|magento|joomla|prestashop|elementor|divi|webflow)\b/i.test(text)) {
+  if (/\b(wordpress|woocommerce|wix|squarespace|shopify|framer|drupal|magento|joomla|prestashop|elementor|divi|webflow)\b/i.test(text)) {
     return false;
   }
   if (/\b(seo|sem|search engine optimization|google search console|semrush|ahrefs|keyword research|backlinks?|link building|hreflang|copywriting|copywriter|content writer|article writer|blog writer|translation|translator|meta ads|facebook ads|google ads|ppc specialist|media buyer)\b/i.test(text)) {

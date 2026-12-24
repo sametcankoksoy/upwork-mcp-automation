@@ -300,8 +300,8 @@ const DEV_CATEGORY = 'Web, Mobile & Software Dev';
 const DS_CATEGORY = 'Data Science & Analytics';
 
 const RADAR_TARGETS = [
-  // 1. Focused query in Web, Mobile & Software Dev: Python, Automation, Chatbot & Web Development
-  { action: 'search', params: { category: DEV_CATEGORY, query: 'python OR automation OR chatbot OR "web development" OR "full-stack" OR fastapi OR nextjs OR react OR "api integration" OR "ai agent"', sort: 'recency', limit: 10 }, label: 'Python, Automation, Chatbot & Web Dev' }
+  // 1. Focused query in Web, Mobile & Software Dev: Python, Automation, Chatbot & Web Development (excluding CMS/no-code noise)
+  { action: 'search', params: { category: DEV_CATEGORY, query: '(python OR automation OR chatbot OR "web development" OR "full-stack" OR fastapi OR nextjs OR react OR "api integration" OR "ai agent") AND NOT (wix OR wordpress OR woocommerce OR squarespace OR shopify OR webflow OR framer OR elementor)', sort: 'recency', limit: 10 }, label: 'Python, Automation, Chatbot & Web Dev' }
 ];
 let currentRadarTargetIndex = 0;
 
