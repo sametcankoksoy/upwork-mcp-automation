@@ -981,7 +981,7 @@ function formatClientDetailedSummary(job) {
   ].join('\n');
 }
 
-setProposalNotificationHandler(async ({ job, coverLetter, shareUrl, chargedAmount, connectsCost }) => {
+setProposalNotificationHandler(async ({ job, coverLetter, shareUrl, chargedAmount, connectsCost, boostConnects = 0 }) => {
   const cleanId = String(job?.job_id || '').trim().replace(/^~?02/, '');
   const rateLabel = (job?.job_type || '').toLowerCase() === 'hourly' ? `$${chargedAmount}/hr` : `$${chargedAmount}`;
   const upworkUrl = `https://www.upwork.com/jobs/~02${cleanId}`;
@@ -993,7 +993,7 @@ setProposalNotificationHandler(async ({ job, coverLetter, shareUrl, chargedAmoun
 
   const text = `🔥 <b>New Proposal Submitted!</b>\n\n` +
     `📌 <b>Job:</b> <a href="${upworkUrl}">${escapeTgHtml(job?.title || 'Upwork Job')}</a>\n` +
-    `💰 <b>Rate:</b> ${rateLabel} | <b>Connects:</b> ${connectsLabel} (Boost: 0)\n\n` +
+    `💰 <b>Rate:</b> ${rateLabel} | <b>Connects:</b> ${connectsLabel} (Boost: ${boostConnects})\n\n` +
     `📋 <b>Client Profile &amp; Spending Details:</b>\n` +
     `${clientBlock}` +
     `${proposalBlock}\n\n` +

@@ -792,10 +792,6 @@ async function submitAutoProposalForJob(job, options = {}) {
     return { ok: false, status: 'skipped_already_hired', job_id: job.job_id, reason };
   }
 
-  // Boosting disabled per user instruction: always submit standard proposal directly (0 boost connects)
-  const appliedBoost = 0;
-  delete createParams.boost_connects;
-
   // User mandate: STRICTLY REJECT jobs with screening/interview questions ("yok şunu nasıl yapardın bunu nasıl yapardın diye detay soru soranlara başvurma")
   const rawQuestions = preview.screening_questions || preview.screening_answers || [];
   const hasQuestions = Array.isArray(rawQuestions) && rawQuestions.length > 0;
@@ -806,17 +802,48 @@ async function submitAutoProposalForJob(job, options = {}) {
     return { ok: false, status: 'skipped_has_screening_questions', job_id: job.job_id, reason };
   }
 
-  if (typeof previewRes === 'string' || !previewRes?.preview_id) {
-    const errText = typeof previewRes === 'string' ? previewRes : JSON.stringify(previewRes);
-    recordAutoProposalOutcome(job, shareId, shareUrl, chargedAmount, baseConnectsCost, 'error_preview', null, errText);
-    if (onProposalFallbackReady && !options.skipFallbackNotify) {
-      notifyFallbackOnce({ job, coverLetter, shareUrl, chargedAmount, connectsCost: baseConnectsCost, error: errText });
+  // First-time poster tactic: enter at 4th boosted slot so later bidders can outbid us (triggering Connects refund)
+  let appliedBoost = 0;
+  const isFirstTimePoster = Number(job.client_total_posted || 0) <= 1;
+  const topBids = Array.isArray(preview.boost?.current_top_bids)
+    ? preview.boost.current_top_bids.map(Number).filter(n => Number.isFinite(n) && n > 0).sort((a, b) => b - a)
+    : [];
+  const isBoostAvailable = preview.boost?.available !== false;
+  const minBoost = Math.max(1, Number(preview.boost?.min_boost_connects || 1));
+  const maxBoost = Number(preview.boost?.max_boost_connects || 0);
+  const MAX_SAFE_4TH_BOOST = 25;
+
+  if (isFirstTimePoster && isBoostAvailable) {
+    const targetBoost = topBids.length >= 4 ? (topBids[3] + 1) : minBoost;
+    if (targetBoost > 0 && targetBoost <= MAX_SAFE_4TH_BOOST && (maxBoost === 0 || targetBoost <= maxBoost)) {
+      const boostedParams = { ...createParams, boost_connects: targetBoost };
+      try {
+        const boostedPreview = await callUpworkMcpWithRetry(
+          'upwork__manage_proposals',
+          { action: 'create', org_uid: orgUid, params: boostedParams },
+          accessToken
+        );
+        if (boostedPreview && typeof boostedPreview !== 'string' && boostedPreview.preview_id) {
+          previewRes = boostedPreview;
+          createParams.boost_connects = targetBoost;
+          appliedBoost = targetBoost;
+          console.log(`[Auto-Proposer] First-time poster 4th-slot boost applied on ${job.job_id}: ${appliedBoost} Connects (topBids=[${topBids.join(', ')}])`);
+        } else {
+          delete createParams.boost_connects;
+        }
+      } catch (boostErr) {
+        console.warn(`[Auto-Proposer] Boost preview failed for ${job.job_id} (${boostErr.message}), falling back to 0 boost.`);
+        delete createParams.boost_connects;
+      }
+    } else {
+      delete createParams.boost_connects;
+      console.log(`[Auto-Proposer] First-time poster boost skipped on ${job.job_id} (targetBoost=${targetBoost} > cap=${MAX_SAFE_4TH_BOOST} or max=${maxBoost}; topBids=[${topBids.join(', ')}]).`);
     }
-    ensureVideoGenerated(job.job_id, false).catch(() => {});
-    return { ok: false, status: 'error_preview', error: errText, job_id: job.job_id };
+  } else {
+    delete createParams.boost_connects;
   }
 
-  const connectsCost = baseConnectsCost;
+  const connectsCost = baseConnectsCost + appliedBoost;
 
   if (options.dryRun) {
     return {
@@ -856,11 +883,18 @@ async function submitAutoProposalForJob(job, options = {}) {
       }
     } catch (firstConfirmErr) {
       const errMsg = String(firstConfirmErr?.message || '');
-      const isRetryableConfirmErr = /expir|stale|UNEXPECTED_ERROR/i.test(errMsg);
+      const isBoostConflict = Boolean(createParams.boost_connects) && /boost/i.test(errMsg);
+      const isRetryableConfirmErr = /expir|stale|UNEXPECTED_ERROR/i.test(errMsg) || isBoostConflict;
       if (!isRetryableConfirmErr) {
         throw firstConfirmErr;
       }
-      console.warn(`[Auto-Proposer] Confirm failed (${errMsg}); waiting 3s and recreating preview...`);
+      if (isBoostConflict) {
+        console.warn(`[Auto-Proposer] Boost outbid/conflict on ${job.job_id} (${errMsg}); retrying without boost...`);
+        delete createParams.boost_connects;
+        appliedBoost = 0;
+      } else {
+        console.warn(`[Auto-Proposer] Confirm failed (${errMsg}); waiting 3s and recreating preview...`);
+      }
       await new Promise(r => setTimeout(r, 3000));
       previewRes = await callUpworkMcpWithRetry(
         'upwork__manage_proposals',
@@ -879,22 +913,23 @@ async function submitAutoProposalForJob(job, options = {}) {
 
     const isSuccess = (confirmRes?.status === 'ok' || confirmRes?.status === 'submitted' || confirmRes?.data?.createJobProposal?.status === 'SUCCESS');
     const status = isSuccess ? 'submitted' : 'error_confirm';
+    const finalConnectsCost = baseConnectsCost + appliedBoost;
     recordAutoProposalOutcome(
       job,
       shareId,
       shareUrl,
       chargedAmount,
-      connectsCost,
+      finalConnectsCost,
       status,
       previewRes.preview_id,
       JSON.stringify(confirmRes)
     );
 
-    console.log(`[AUTO-PROPOSAL ${status.toUpperCase()}] Job ${job.job_id} (${job.title}) | $${chargedAmount} | ${connectsCost} Connects (Boost=${appliedBoost}) | ${shareUrl}`);
+    console.log(`[AUTO-PROPOSAL ${status.toUpperCase()}] Job ${job.job_id} (${job.title}) | $${chargedAmount} | ${finalConnectsCost} Connects (Boost=${appliedBoost}) | ${shareUrl}`);
 
     if (status === 'submitted') {
       if (onProposalSubmitted) {
-        Promise.resolve(onProposalSubmitted({ job, coverLetter, shareUrl, chargedAmount, connectsCost, confirmRes })).catch(() => {});
+        Promise.resolve(onProposalSubmitted({ job, coverLetter, shareUrl, chargedAmount, connectsCost: finalConnectsCost, boostConnects: appliedBoost, confirmRes })).catch(() => {});
       }
       ensureVideoGenerated(job.job_id, false)
         .then(r => console.log(`[Auto-Proposer] Background video render completed for ${job.job_id} (generatedNow=${r.generatedNow})`))
