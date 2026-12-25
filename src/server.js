@@ -10,11 +10,11 @@ const { Readable } = require('node:stream');
 const { execFile } = require('node:child_process');
 require('dotenv').config();
 
-const { db, upsertJobAndSnapshot, getSetting, setSetting, isWesternClientCountry, isClientGeoAndHistoryEligible } = require('./db');
+const { db, upsertJobAndSnapshot, getSetting, setSetting, isWesternClientCountry, isClientGeoAndHistoryEligible, LEAD_ENRICHMENT_RE } = require('./db');
 const { getFullMarketAnalytics } = require('./analytics');
 const { runTrackerCycle, runUpworkMcpRadarCycle, UPWORK_MCP_URL, rateLimiter, UPWORK_LIMITS } = require('./upwork-tracker');
 const { getFlconsoleToken, setFlconsoleToken, runFlconsoleSyncCycle } = require('./flconsole-tracker');
-const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount, isOverlyComplicatedOrQuestionJob, isProposalCompetitionEligible } = require('./auto-proposer');
+const { getShareHash, buildRyanCoverLetter, submitAutoProposalForJob, runAutoProposerCycle, setProposalNotificationHandler, setProposalFallbackHandler, ensureVideoGenerated, getDailySubmittedCount, getCurrentTurkeyHour, isNightShiftWindow, isAutoProposalWindowActive, getNightShiftSubmittedCount, isOverlyComplicatedOrQuestionJob, isProposalCompetitionEligible, isConsultingOrNonBuildJob } = require('./auto-proposer');
 const { createAuthorizationUrl, exchangeCodeForTokens, getValidAccessToken } = require('./upwork-oauth');
 const { sendVideoWatchEmail, sendBookingEmail, sendAlertEmail, isEmailConfigured } = require('./email-notifier');
 const { resolveCloudVideoMeta, uploadJobVideoToCloud } = require('./cloud-video-sync');
@@ -1798,6 +1798,10 @@ if (require.main === module) {
         const props = db.prepare(
           "SELECT job_id, job_title, status, details FROM auto_proposals WHERE datetime(created_at) >= datetime('now', '-1 hour') ORDER BY created_at DESC"
         ).all();
+        const olderPropRows = db.prepare(
+          "SELECT job_id, status FROM auto_proposals WHERE job_id IN (SELECT job_id FROM jobs WHERE datetime(first_seen_at) >= datetime('now', '-1 hour'))"
+        ).all();
+        const olderPropMap = new Map(olderPropRows.map(p => [p.job_id, p.status]));
 
         const propByJobId = new Map(props.map(p => [p.job_id, p]));
         const submitted = props.filter(p => p.status === 'submitted');
@@ -1811,19 +1815,34 @@ if (require.main === module) {
           const isExcludedCmsOrManual = /\b(wordpress|woocommerce|wix|squarespace|drupal|magento|joomla|prestashop|elementor|divi|webflow|framer|shopify|seo|sem|virtual assistant|data entry|cold call|copywriting)\b/i.test(text);
           const seenAtMs = j.first_seen_at ? new Date(j.first_seen_at).getTime() : Date.now();
           const compCheck = isProposalCompetitionEligible(j, seenAtMs);
-          let reason = 'ön filtre';
-          if (!compCheck.ok) {
+          const compOrQuestion = isOverlyComplicatedOrQuestionJob(j);
+          let reason = '';
+          if (olderPropMap.has(j.job_id)) {
+            reason = `önceki döngü: ${olderPropMap.get(j.job_id)}`;
+          } else if (j.job_status && j.job_status !== 'open') {
+            reason = `ilan durumu: ${j.job_status}`;
+          } else if (j.is_ghost_job) {
+            reason = 'ghost ilan';
+          } else if (!compCheck.ok) {
             reason = compCheck.status === 'skipped_over_freshness_limit'
               ? '>20 dk eski'
               : `çok proposal (${j.current_proposals_tier})`;
           } else if (isExcludedCmsOrManual) {
             reason = 'CMS/SEO/No-code kapsam dışı';
+          } else if (LEAD_ENRICHMENT_RE.test(text)) {
+            reason = 'lead/email listesi işi';
+          } else if (isConsultingOrNonBuildJob(j)) {
+            reason = 'danışmanlık / QA / non-dev';
           } else if (!isTargetStack) {
             reason = 'hedef stack değil';
           } else if (!isClientGeoAndHistoryEligible(j)) {
-            reason = 'unverified (2+ ilan)';
-          } else if (isOverlyComplicatedOrQuestionJob(j).rejected) {
-            reason = 'çok uzun/sorulu';
+            reason = `client uygun değil (verified=${j.client_payment_verified}, posted=${j.client_total_posted})`;
+          } else if (compOrQuestion.rejected) {
+            reason = compOrQuestion.reason.slice(0, 70);
+          } else if (getDailySubmittedCount() >= Number(getSetting('daily_proposal_limit') ?? 5)) {
+            reason = 'günlük 5 proposal limiti doldu';
+          } else {
+            reason = 'değerlendirme kuyruğunda / auto-proposer tetiklenmedi';
           }
           preFilterSkipped.push({ title: j.title, reason });
         }

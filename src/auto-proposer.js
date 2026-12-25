@@ -125,31 +125,14 @@ function getDailySubmittedCount() {
 }
 
 function isProposalCompetitionEligible(job, refTimeMs = Date.now()) {
-  const propsNum = Number(job?.current_proposals_numeric || 0);
-  const propsTier = String(job?.current_proposals_tier || 'Less than 5').toLowerCase();
-  const is50Plus = propsTier.includes('50+') || propsNum > 50;
-  if (is50Plus) {
-    return { ok: false, status: 'skipped_over_50_proposals', reason: `50+ proposals (${job?.current_proposals_tier})` };
-  }
-
-  const isUnder10Tier = /^(less than 5|fewer than 5|<5|< 5|5 to 10|5-10)$/i.test(propsTier)
-    || propsTier.includes('less than 5')
-    || propsTier.includes('fewer than 5')
-    || propsTier.includes('5 to 10');
-
+  // User mandate: do NOT skip jobs just because they have many proposals (20 to 50 / 50+ allowed);
+  // keep only the 20-minute freshness window so we still catch active jobs early.
   const minsSincePosted = job?.posted_at
     ? (refTimeMs - new Date(job.posted_at).getTime()) / 60000
     : 0;
 
   if (minsSincePosted > 20) {
     return { ok: false, status: 'skipped_over_freshness_limit', reason: `Posted ${Math.round(minsSincePosted)}m ago (>20m freshness limit)` };
-  }
-  // Allow up to '20 to 50' proposals if posted within the last 10 minutes
-  if (minsSincePosted <= 10) {
-    return { ok: true };
-  }
-  if (propsNum > 10 || !isUnder10Tier) {
-    return { ok: false, status: 'skipped_over_10_proposals', reason: `DB tier=${job?.current_proposals_tier} (${propsNum}) at ${Math.round(minsSincePosted)}m` };
   }
   return { ok: true };
 }
@@ -802,30 +785,32 @@ async function submitAutoProposalForJob(job, options = {}) {
     return { ok: false, status: 'skipped_has_screening_questions', job_id: job.job_id, reason };
   }
 
-  // First-time poster tactic: enter at 4th boosted slot so later bidders can outbid us (triggering Connects refund)
+  // 4th-slot outbid-friendly boost tactic (up to 50 Connects when confident of outbid)
   let appliedBoost = 0;
   let boostNote = '';
   const postedCnt = Number(job.client_total_posted || 0);
-  const isFirstTimePoster = postedCnt <= 1;
   const topBids = Array.isArray(preview.boost?.current_top_bids)
     ? preview.boost.current_top_bids.map(Number).filter(n => Number.isFinite(n) && n > 0).sort((a, b) => b - a)
     : [];
   const isBoostAvailable = preview.boost?.available !== false;
   const minBoost = Math.max(1, Number(preview.boost?.min_boost_connects || 1));
   const maxBoost = Number(preview.boost?.max_boost_connects || 0);
-  const MAX_SAFE_4TH_BOOST = 25;
+  const minsOld = job.posted_at ? (Date.now() - new Date(job.posted_at).getTime()) / 60000 : 0;
+  const MAX_SAFE_4TH_BOOST = 50;
 
-  if (!isFirstTimePoster) {
-    delete createParams.boost_connects;
-    boostNote = `ilk ilan değil (posted=${postedCnt})`;
-    console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
-  } else if (!isBoostAvailable) {
+  if (!isBoostAvailable) {
     delete createParams.boost_connects;
     boostNote = `boost kapalı (${String(preview.boost?.rationale || 'available=false').slice(0, 60)})`;
     console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
   } else {
     const targetBoost = topBids.length >= 4 ? (topBids[3] + 1) : minBoost;
-    if (targetBoost > 0 && targetBoost <= MAX_SAFE_4TH_BOOST && (maxBoost === 0 || targetBoost <= maxBoost)) {
+    // High-boost (>15C) only when 4+ active boosters exist and job is fresh (<=15m) so outbid refund is very likely
+    const isOutbidConfident = targetBoost <= 15 || (topBids.length >= 4 && minsOld <= 15);
+    if (!isOutbidConfident) {
+      delete createParams.boost_connects;
+      boostNote = `outbid garantisi düşük (hedef=${targetBoost}C, ${Math.round(minsOld)}dk, topBids=[${topBids.join(',')}])`;
+      console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
+    } else if (targetBoost > 0 && targetBoost <= MAX_SAFE_4TH_BOOST && (maxBoost === 0 || targetBoost <= maxBoost)) {
       const boostedParams = { ...createParams, boost_connects: targetBoost };
       try {
         const boostedPreview = await callUpworkMcpWithRetry(
@@ -1035,7 +1020,6 @@ async function runAutoProposerCycle(maxPerCycle = 3) {
         AND is_ghost_job = 0
         AND (client_payment_verified = 1 OR client_total_posted <= 1)
         AND datetime(posted_at) >= datetime('now', '-30 minutes')
-        AND (current_proposals_numeric <= 50 AND current_proposals_tier NOT LIKE '%50+%')
         AND job_id NOT IN (
           SELECT job_id FROM auto_proposals
           WHERE status IN (${terminalStatusList})
