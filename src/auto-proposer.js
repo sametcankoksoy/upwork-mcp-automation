@@ -1108,7 +1108,7 @@ function buildRyanCoverLetter(job, shareUrl, customHook = '') {
     .replace(/^(?:quick\s+question|question)\s*[—–\-:,]*\s*/i, '');
 
   const lines = [
-    "📩 If you're tired of AI proposals, I made you a 30-second Loom:",
+    '📩 I made you a 30 second Loom:',
     `🎥 ${loomUrl}`
   ];
   if (question && question.endsWith('?')) {
