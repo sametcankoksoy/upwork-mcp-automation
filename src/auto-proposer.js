@@ -804,7 +804,9 @@ async function submitAutoProposalForJob(job, options = {}) {
 
   // First-time poster tactic: enter at 4th boosted slot so later bidders can outbid us (triggering Connects refund)
   let appliedBoost = 0;
-  const isFirstTimePoster = Number(job.client_total_posted || 0) <= 1;
+  let boostNote = '';
+  const postedCnt = Number(job.client_total_posted || 0);
+  const isFirstTimePoster = postedCnt <= 1;
   const topBids = Array.isArray(preview.boost?.current_top_bids)
     ? preview.boost.current_top_bids.map(Number).filter(n => Number.isFinite(n) && n > 0).sort((a, b) => b - a)
     : [];
@@ -813,7 +815,15 @@ async function submitAutoProposalForJob(job, options = {}) {
   const maxBoost = Number(preview.boost?.max_boost_connects || 0);
   const MAX_SAFE_4TH_BOOST = 25;
 
-  if (isFirstTimePoster && isBoostAvailable) {
+  if (!isFirstTimePoster) {
+    delete createParams.boost_connects;
+    boostNote = `ilk ilan değil (posted=${postedCnt})`;
+    console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
+  } else if (!isBoostAvailable) {
+    delete createParams.boost_connects;
+    boostNote = `boost kapalı (${String(preview.boost?.rationale || 'available=false').slice(0, 60)})`;
+    console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
+  } else {
     const targetBoost = topBids.length >= 4 ? (topBids[3] + 1) : minBoost;
     if (targetBoost > 0 && targetBoost <= MAX_SAFE_4TH_BOOST && (maxBoost === 0 || targetBoost <= maxBoost)) {
       const boostedParams = { ...createParams, boost_connects: targetBoost };
@@ -827,20 +837,25 @@ async function submitAutoProposalForJob(job, options = {}) {
           previewRes = boostedPreview;
           createParams.boost_connects = targetBoost;
           appliedBoost = targetBoost;
-          console.log(`[Auto-Proposer] First-time poster 4th-slot boost applied on ${job.job_id}: ${appliedBoost} Connects (topBids=[${topBids.join(', ')}])`);
+          boostNote = topBids.length >= 4
+            ? `4. sıra (+${appliedBoost}C; topBids=[${topBids.join(',')}])`
+            : `boş top-4 slotu (+${appliedBoost}C; topBids=[${topBids.join(',')}])`;
+          console.log(`[Auto-Proposer] [Boost] Applied on ${job.job_id}: ${boostNote}`);
         } else {
           delete createParams.boost_connects;
+          boostNote = `boost preview reddedildi (topBids=[${topBids.join(',')}])`;
+          console.warn(`[Auto-Proposer] [Boost] Failed on ${job.job_id}: ${boostNote}`);
         }
       } catch (boostErr) {
-        console.warn(`[Auto-Proposer] Boost preview failed for ${job.job_id} (${boostErr.message}), falling back to 0 boost.`);
         delete createParams.boost_connects;
+        boostNote = `boost preview hatası: ${String(boostErr.message || '').slice(0, 80)}`;
+        console.warn(`[Auto-Proposer] [Boost] Failed on ${job.job_id}: ${boostNote}`);
       }
     } else {
       delete createParams.boost_connects;
-      console.log(`[Auto-Proposer] First-time poster boost skipped on ${job.job_id} (targetBoost=${targetBoost} > cap=${MAX_SAFE_4TH_BOOST} or max=${maxBoost}; topBids=[${topBids.join(', ')}]).`);
+      boostNote = `4. sıra limiti aşıyor (hedef=${targetBoost}, cap=${MAX_SAFE_4TH_BOOST}, max=${maxBoost}, topBids=[${topBids.join(',')}])`;
+      console.log(`[Auto-Proposer] [Boost] Skipped on ${job.job_id}: ${boostNote}`);
     }
-  } else {
-    delete createParams.boost_connects;
   }
 
   const connectsCost = baseConnectsCost + appliedBoost;
@@ -889,7 +904,8 @@ async function submitAutoProposalForJob(job, options = {}) {
         throw firstConfirmErr;
       }
       if (isBoostConflict) {
-        console.warn(`[Auto-Proposer] Boost outbid/conflict on ${job.job_id} (${errMsg}); retrying without boost...`);
+        boostNote = `confirm sırasında outbid/çakışma (${errMsg.slice(0, 80)}), 0 boosta dönüldü`;
+        console.warn(`[Auto-Proposer] [Boost] Conflict on ${job.job_id}: ${boostNote}`);
         delete createParams.boost_connects;
         appliedBoost = 0;
       } else {
@@ -914,6 +930,24 @@ async function submitAutoProposalForJob(job, options = {}) {
     const isSuccess = (confirmRes?.status === 'ok' || confirmRes?.status === 'submitted' || confirmRes?.data?.createJobProposal?.status === 'SUCCESS');
     const status = isSuccess ? 'submitted' : 'error_confirm';
     const finalConnectsCost = baseConnectsCost + appliedBoost;
+    const detailsPayload = typeof confirmRes === 'object' && confirmRes !== null
+      ? { ...confirmRes, boost_connects: appliedBoost, boost_note: boostNote }
+      : { raw: confirmRes, boost_connects: appliedBoost, boost_note: boostNote };
+
+    try {
+      const logLine = JSON.stringify({
+        ts: new Date().toISOString(),
+        job_id: job.job_id,
+        title: job.title,
+        status,
+        posted: postedCnt,
+        boost_connects: appliedBoost,
+        boost_note: boostNote,
+        top_bids: topBids
+      });
+      fs.appendFileSync(path.join(__dirname, '..', 'data', 'boost_log.jsonl'), logLine + '\n', 'utf8');
+    } catch {}
+
     recordAutoProposalOutcome(
       job,
       shareId,
@@ -922,14 +956,14 @@ async function submitAutoProposalForJob(job, options = {}) {
       finalConnectsCost,
       status,
       previewRes.preview_id,
-      JSON.stringify(confirmRes)
+      JSON.stringify(detailsPayload)
     );
 
-    console.log(`[AUTO-PROPOSAL ${status.toUpperCase()}] Job ${job.job_id} (${job.title}) | $${chargedAmount} | ${finalConnectsCost} Connects (Boost=${appliedBoost}) | ${shareUrl}`);
+    console.log(`[AUTO-PROPOSAL ${status.toUpperCase()}] Job ${job.job_id} (${job.title}) | $${chargedAmount} | ${finalConnectsCost} Connects (Boost=${appliedBoost}: ${boostNote}) | ${shareUrl}`);
 
     if (status === 'submitted') {
       if (onProposalSubmitted) {
-        Promise.resolve(onProposalSubmitted({ job, coverLetter, shareUrl, chargedAmount, connectsCost: finalConnectsCost, boostConnects: appliedBoost, confirmRes })).catch(() => {});
+        Promise.resolve(onProposalSubmitted({ job, coverLetter, shareUrl, chargedAmount, connectsCost: finalConnectsCost, boostConnects: appliedBoost, boostNote, confirmRes })).catch(() => {});
       }
       ensureVideoGenerated(job.job_id, false)
         .then(r => console.log(`[Auto-Proposer] Background video render completed for ${job.job_id} (generatedNow=${r.generatedNow})`))
