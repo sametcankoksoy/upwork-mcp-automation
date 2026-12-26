@@ -299,7 +299,7 @@ const BLOCKED_COUNTRIES_RE = BLOCKED_COUNTRY_NAMES_RE;
 
 const US_COUNTRY_RE = /^(usa|us|united states|united states of america)$/i;
 const TIER1_FIRST_POST_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|austria|aut)$/i;
-const WESTERN_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|new zealand|nzl|germany|deu|switzerland|che|netherlands|nld|france|fra|sweden|swe|norway|nor|denmark|dnk|finland|fin|ireland|irl|austria|aut|belgium|bel|luxembourg|lux|spain|esp|italy|ita|portugal|prt|iceland|isl)$/i;
+const WESTERN_COUNTRIES_RE = /^(usa|us|united states|united states of america|uk|united kingdom|great britain|england|gbr|canada|can|australia|aus|new zealand|nzl|germany|deu|switzerland|che|netherlands|nld|france|fra|sweden|swe|norway|nor|denmark|dnk|finland|fin|ireland|irl|austria|aut|belgium|bel|luxembourg|lux|spain|esp|italy|ita|portugal|prt|iceland|isl|turkey|türkiye|turkiye|tur)$/i;
 
 function isUsClientCountry(country) {
   return US_COUNTRY_RE.test(String(country || '').trim());
